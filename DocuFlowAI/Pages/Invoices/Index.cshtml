@@ -1,0 +1,90 @@
+@page
+@model DocuFlowAI.Pages.Invoices.IndexModel
+
+@{
+    ViewData["Title"] = "Mes factures";
+    ViewData["WorkflowStep"] = 4;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">GESTION DOCUMENTAIRE</span>
+        <h1>Mes factures</h1>
+        <p>Consultez et gérez les factures enregistrées dans l’application.</p>
+    </div>
+    <a asp-page="./Create" class="btn btn-accent">
+        Ajouter une facture
+    </a>
+</div>
+
+@if (TempData["InvoiceMessage"] is string invoiceMessage)
+{
+    <div class="alert alert-success" role="status">@invoiceMessage</div>
+}
+
+@if (Model.Invoices.Count == 0)
+{
+    <div class="empty-state">
+        <h2>Aucune facture enregistrée</h2>
+        <p>Ajoutez une facture pour la retrouver ici et suivre son statut.</p>
+        <a asp-page="./Create" class="btn btn-accent">Ajouter une facture</a>
+    </div>
+}
+else
+{
+    <div class="table-panel">
+        <div class="table-panel-header">
+            <div>
+                <h2>Toutes les factures</h2>
+                <p>@Model.Invoices.Count facture(s) enregistrée(s)</p>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Numéro</th>
+                        <th>Fournisseur</th>
+                        <th>Date</th>
+                        <th>Échéance</th>
+                        <th>Montant</th>
+                        <th>Statut</th>
+                        <th>Rapprochement</th>
+                        <th>Décision</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var invoice in Model.Invoices)
+                    {
+                        <tr>
+                            <td><span class="invoice-number">@invoice.Number</span></td>
+                            <td>@invoice.Supplier</td>
+                            <td>@invoice.Date.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (invoice.DueDate.HasValue)
+                                {
+                                    <span>@invoice.DueDate.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td class="amount-cell">@invoice.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @invoice.CurrencyCode</td>
+                            <td><span class="status-pill @(invoice.Status == "Payée" ? "status-paid" : "status-unpaid")">@(invoice.IsOverdue ? "En retard" : invoice.Status)</span></td>
+                            <td><span class="status-pill @(invoice.MatchStatus == "Conforme" ? "status-paid" : invoice.MatchStatus == "Non conforme" ? "po-status-review" : "po-status-open")">@invoice.MatchStatus</span></td>
+                            <td>@(invoice.DiscrepancyDecisionStatus == "Sans objet" ? "—" : invoice.DiscrepancyDecisionStatus)</td>
+                            <td class="text-end">
+                                <div class="table-actions">
+                                    <a asp-page="./Details" asp-route-id="@invoice.Id" class="btn btn-sm btn-outline-primary">Détails</a>
+                                    @if (invoice.Status != "Annulée") { <a asp-page="./Edit" asp-route-id="@invoice.Id" class="btn btn-sm btn-outline-secondary">Modifier</a> }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+

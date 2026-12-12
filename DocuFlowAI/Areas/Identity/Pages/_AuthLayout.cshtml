@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - DocuFlow AI</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+</head>
+<body class="auth-page">
+    <div class="auth-shell">
+        <aside class="auth-hero" aria-hidden="true">
+            <div class="auth-hero-inner">
+                <div class="app-brand auth-brand">
+                    <span class="brand-mark">
+                        <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13l2 2 4-4"/></svg>
+                    </span>
+                    <span>DocuFlow <strong>AI</strong></span>
+                </div>
+                <h2>Vos factures, lues, contrôlées et rapprochées automatiquement.</h2>
+                <p>Bons de commande, réceptions et factures réunis dans un seul parcours, avec l’IA qui fait le travail fastidieux.</p>
+                <ul class="auth-features">
+                    <li><span>1</span>Lecture OCR des factures</li>
+                    <li><span>2</span>Rapprochement à trois voies</li>
+                    <li><span>3</span>Validation et journal d’audit</li>
+                </ul>
+                <div class="auth-float auth-float-1"><small>Facture rapprochée</small><strong>✓ Conforme</strong></div>
+                <div class="auth-float auth-float-2"><small>Montant détecté</small><strong>12 480,00 €</strong></div>
+            </div>
+        </aside>
+        <main class="auth-main" role="main">
+            <div class="auth-card">
+                @RenderBody()
+            </div>
+            <footer class="auth-footer">&copy; 2026 DocuFlow AI</footer>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

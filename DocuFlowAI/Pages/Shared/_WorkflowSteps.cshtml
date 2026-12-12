@@ -1,0 +1,19 @@
+@{
+    var activeStep = ViewData["WorkflowStep"] is int value ? value : 0;
+    var steps = new[]
+    {
+        (Number: 1, Label: "Articles", Page: "/Articles/Index"),
+        (Number: 2, Label: "Bons de commande", Page: "/PurchaseOrders/Index"),
+        (Number: 3, Label: "Réceptions", Page: "/Receipts/Index"),
+        (Number: 4, Label: "Factures", Page: "/Invoices/Index")
+    };
+}
+<nav class="workflow-steps" aria-label="Étapes du traitement des achats">
+    @foreach (var step in steps)
+    {
+        var state = activeStep == step.Number ? "current" : activeStep > step.Number ? "done" : "";
+        <a class="workflow-step @state" asp-page="@step.Page" aria-current="@(activeStep == step.Number ? "step" : null)">
+            <span class="workflow-step-number">@step.Number</span><span>@step.Label</span>
+        </a>
+    }
+</nav>

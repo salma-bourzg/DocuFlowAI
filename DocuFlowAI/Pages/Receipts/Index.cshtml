@@ -1,0 +1,43 @@
+@page
+@model DocuFlowAI.Pages.Receipts.IndexModel
+@{
+    ViewData["Title"] = "Réceptions";
+    ViewData["WorkflowStep"] = 3;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading">
+    <div><span class="eyebrow">LIVRAISONS REÇUES</span><h1>Réceptions</h1><p>Enregistrez les livraisons totales ou partielles et les quantités réellement reçues.</p></div>
+    <a asp-page="./Create" class="btn btn-accent">Nouvelle réception</a>
+</div>
+
+@if (TempData["ReceiptMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+
+<div class="table-panel">
+    <div class="table-panel-header"><div><h2>Registre des réceptions</h2><p>@Model.Receipts.Count réception(s) enregistrée(s)</p></div></div>
+    @if (Model.Receipts.Count == 0)
+    {
+        <div class="empty-state border-0 shadow-none"><h2>Aucune réception</h2><p>Choisissez un bon de commande pour enregistrer une livraison.</p><a asp-page="./Create" class="btn btn-accent">Enregistrer la première réception</a></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table app-table align-middle mb-0">
+            <thead><tr><th>Réception</th><th>Bon de commande</th><th>Fournisseur</th><th>Date</th><th>Articles reçus</th><th>Bon de livraison</th><th>État</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var receipt in Model.Receipts)
+            {
+                <tr>
+                    <td><span class="invoice-number">@receipt.ReceiptNumber</span></td>
+                    <td>@receipt.PurchaseOrder.OrderNumber</td>
+                    <td>@receipt.PurchaseOrder.Supplier</td>
+                    <td>@receipt.ReceivedAt.ToString("dd/MM/yyyy")</td>
+                    <td>@receipt.Lines.Sum(line => line.QuantityReceived).ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td>
+                    <td>@(receipt.DeliveryNoteNumber ?? "—")</td>
+                    <td><span class="status-pill @(receipt.Status == "Annulée" ? "status-unpaid" : "status-paid")">@receipt.Status</span></td>
+                    <td class="text-end"><div class="table-actions"><a asp-page="./Details" asp-route-id="@receipt.Id" class="btn btn-sm btn-outline-primary">Détails</a>@if (receipt.Status != "Annulée") { <a asp-page="./Edit" asp-route-id="@receipt.Id" class="btn btn-sm btn-outline-secondary">Modifier</a> }</div></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</div>

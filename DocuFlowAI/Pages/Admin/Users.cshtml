@@ -1,0 +1,36 @@
+@page
+@model DocuFlowAI.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Utilisateurs";
+}
+
+<div class="page-heading"><div><span class="eyebrow">ADMINISTRATION</span><h1>Comptes utilisateurs</h1><p>Créez des comptes internes et attribuez le rôle adapté au travail de chacun.</p></div></div>
+@if (TempData["UserMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+<div class="detail-grid">
+    <section class="detail-panel"><div class="panel-heading"><div><h2>Créer un compte</h2><p>Le compte pourra se connecter dès sa création.</p></div></div>
+        <form method="post" asp-page-handler="Create">
+            <div asp-validation-summary="ModelOnly" class="validation-summary text-danger"></div>
+            <div class="mb-3"><label asp-for="Input.Email" class="form-label">Adresse courriel *</label><input asp-for="Input.Email" type="email" class="form-control" autocomplete="off" /><span asp-validation-for="Input.Email" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Input.DisplayName" class="form-label">Nom affiché</label><input asp-for="Input.DisplayName" class="form-control" /><span asp-validation-for="Input.DisplayName" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Input.Password" class="form-label">Mot de passe provisoire *</label><input asp-for="Input.Password" type="password" class="form-control" autocomplete="new-password" /><small class="confidence-note">Au moins 8 caractères, avec une majuscule et un chiffre.</small><span asp-validation-for="Input.Password" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Input.Role" class="form-label">Rôle *</label><select asp-for="Input.Role" class="form-select"><option value="User">Utilisateur</option><option value="Admin">Administrateur</option></select></div>
+            <button type="submit" class="btn btn-accent">Créer le compte</button>
+        </form>
+    </section>
+    <section class="detail-panel"><div class="panel-heading"><div><h2>Comptes existants</h2><p>@Model.Users.Count compte(s) affiché(s), maximum 200</p></div></div>
+        @if (Model.Users.Count == 0) { <p class="text-muted">Aucun compte.</p> }
+        else { <div class="table-responsive"><table class="table app-table align-middle"><thead><tr><th>Nom affiché</th><th>Courriel</th><th>Rôle</th><th>Actions</th></tr></thead><tbody>
+            @foreach (var user in Model.Users)
+            {
+                var editFormId = $"edit-user-{user.Id}";
+                <tr>
+                    <td><form id="@editFormId" method="post" asp-page-handler="Update"><input type="hidden" name="userId" value="@user.Id" /></form><input form="@editFormId" name="displayName" value="@user.DisplayName" class="form-control" aria-label="Nom affiché pour @user.Email" /></td>
+                    <td>@user.Email</td>
+                    <td><select form="@editFormId" name="role" class="form-select" aria-label="Rôle pour @user.Email"><option value="User" selected="@(user.Role == "User")">Utilisateur</option><option value="Admin" selected="@(user.Role == "Admin")">Administrateur</option></select></td>
+                    <td><div class="table-actions"><button type="submit" form="@editFormId" class="btn btn-sm btn-outline-primary">Enregistrer</button><form method="post" asp-page-handler="Delete" onsubmit="return confirm('Supprimer ce compte ? Les événements historiques restent conservés.');"><input type="hidden" name="userId" value="@user.Id" /><button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button></form></div></td>
+                </tr>
+            }
+        </tbody></table></div> }
+    </section>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,315 @@
+@page
+@model DocuFlowAI.Pages.Invoices.ReviewModel
+
+@{
+    ViewData["Title"] = "Vérifier la facture";
+    ViewData["WorkflowStep"] = 4;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading review-heading">
+    <div>
+        <span class="eyebrow">ÉTAPE 4 · VÉRIFIER LA FACTURE</span>
+        <h1>Vérifier les données extraites</h1>
+        <p>Vérifiez le fournisseur, le numéro, les montants et les lignes. La facture sera ajoutée à « Mes factures » seulement après confirmation.</p>
+    </div>
+    <span class="review-step-badge">À confirmer</span>
+</div>
+
+<div asp-validation-summary="All" class="validation-summary text-danger"></div>
+
+<form method="post" asp-page-handler="Confirm" class="review-layout">
+    <section class="review-document detail-panel" aria-label="Aperçu du document transmis">
+        <div class="panel-heading">
+            <span class="panel-heading-icon teal" aria-hidden="true">PDF</span>
+            <div>
+                <h2>Document d’origine</h2>
+                <p class="file-name">@Model.DisplayFileName</p>
+            </div>
+        </div>
+
+        @if (Model.IsPdf)
+        {
+            <iframe class="review-preview-frame" src="?handler=Preview" title="Aperçu de la facture PDF"></iframe>
+        }
+        else
+        {
+            <div class="review-image-frame">
+                <img src="?handler=Preview" alt="Image de la facture analysée" />
+            </div>
+        }
+        <p class="review-document-note">Comparez chaque valeur avec la facture avant de confirmer.</p>
+    </section>
+
+    <section class="review-fields detail-panel" aria-label="Données extraites modifiables">
+        @if (Model.Input.Number.StartsWith("BC-", StringComparison.OrdinalIgnoreCase) || Model.DisplayFileName.Contains("commande", StringComparison.OrdinalIgnoreCase))
+        {
+            <div class="po-comparison warning" role="alert"><strong>Ce document ressemble à un bon de commande.</strong> Annulez ici et enregistrez-le depuis « Bons de commande ». Cette page sert aux factures fournisseur.</div>
+        }
+        <div class="panel-heading">
+            <span class="panel-heading-icon" aria-hidden="true">✓</span>
+            <div>
+                <h2>Données détectées</h2>
+                <p>Vous pouvez modifier chaque champ.</p>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.Supplier" class="form-label">Fournisseur <span class="required-mark">*</span></label>
+            <input asp-for="Input.Supplier" class="form-control" autocomplete="organization" />
+            <span class="confidence-note">Confiance OCR : @(Model.SupplierConfidence.HasValue ? Model.SupplierConfidence.Value.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : "non disponible")</span>
+            <span asp-validation-for="Input.Supplier" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.Number" class="form-label">Numéro de facture <span class="required-mark">*</span></label>
+            <input asp-for="Input.Number" class="form-control" />
+            <span class="confidence-note">Confiance OCR : @(Model.NumberConfidence.HasValue ? Model.NumberConfidence.Value.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : "non disponible")</span>
+            <span asp-validation-for="Input.Number" class="text-danger small"></span>
+        </div>
+
+        <div class="review-field-row">
+            <div class="mb-3">
+                <label asp-for="Input.Date" class="form-label">Date <span class="required-mark">*</span></label>
+                <input asp-for="Input.Date" type="date" class="form-control" />
+                <span class="confidence-note">OCR : @(Model.DateConfidence.HasValue ? Model.DateConfidence.Value.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : "non disponible")</span>
+                <span asp-validation-for="Input.Date" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.DueDate" class="form-label">Date d’échéance</label>
+                <input asp-for="Input.DueDate" type="date" class="form-control" />
+                <span class="confidence-note">OCR : @(Model.DueDateConfidence.HasValue ? Model.DueDateConfidence.Value.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : "non disponible")</span>
+                <span asp-validation-for="Input.DueDate" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="review-field-row">
+            <div class="mb-3">
+                <label asp-for="Input.Total" class="form-label">Montant <span class="required-mark">*</span></label>
+                <div class="input-with-suffix">
+                    <input asp-for="Input.Total" type="number" step="0.01" class="form-control" />
+                    <span id="invoice-currency-suffix">@Model.Input.CurrencyCode</span>
+                </div>
+                <span class="confidence-note">OCR : @(Model.TotalConfidence.HasValue ? Model.TotalConfidence.Value.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : "non disponible")</span>
+                <span asp-validation-for="Input.Total" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.CurrencyCode" class="form-label">Devise <span class="required-mark">*</span></label>
+                <input asp-for="Input.CurrencyCode" class="form-control text-uppercase" maxlength="3" list="currency-codes" placeholder="EUR" autocomplete="off" />
+                <datalist id="currency-codes">
+                    <option value="EUR"></option>
+                    <option value="MAD"></option>
+                    <option value="USD"></option>
+                    <option value="GBP"></option>
+                    <option value="CAD"></option>
+                </datalist>
+                <span asp-validation-for="Input.CurrencyCode" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="PurchaseOrderId" class="form-label">Bon de commande <span class="text-muted">(facultatif)</span></label>
+            <select asp-for="PurchaseOrderId" class="form-select">
+                <option value="">Aucun bon associé</option>
+                @foreach (var order in Model.AvailablePurchaseOrders)
+                {
+                    var billed = order.Invoices
+                        .Where(invoice => invoice.Status != "Annulée" && invoice.CurrencyCode == order.CurrencyCode)
+                        .Sum(invoice => invoice.Total);
+                    <option value="@order.Id"
+                            data-supplier="@order.Supplier"
+                            data-currency="@order.CurrencyCode"
+                            data-expected="@order.ExpectedTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-invoiced="@billed.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        @order.OrderNumber - @order.Supplier - @order.ExpectedTotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @order.CurrencyCode
+                    </option>
+                }
+            </select>
+            <span asp-validation-for="PurchaseOrderId" class="text-danger small"></span>
+        </div>
+        <div class="table-panel mb-3">
+            <div class="table-panel-header">
+                <div><h2>Articles de la facture</h2><p>Les lignes détectées par l’OCR sont proposées ci-dessous. Vérifie-les et associe-les aux articles du bon.</p></div>
+                <button type="button" id="add-invoice-line" class="btn btn-outline-primary">Ajouter une ligne</button>
+            </div>
+            @if (Model.Input.Lines.Count == 0)
+            {
+                <p class="confidence-note px-3">Aucune ligne n’a été détectée par l’OCR. Ajoute les articles manuellement pour effectuer le rapprochement détaillé.</p>
+            }
+            <div id="invoice-lines" class="invoice-line-cards">
+                @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                {
+                    <article class="invoice-line-row">
+                        <div class="invoice-line-card-heading"><strong>Ligne @(i + 1)</strong><button type="button" class="btn btn-sm btn-outline-secondary remove-invoice-line">Retirer</button></div>
+                        <div class="invoice-line-grid">
+                            <div class="invoice-line-wide"><label class="form-label">Article du bon de commande</label><select asp-for="Input.Lines[i].PurchaseOrderLineId" class="form-select invoice-po-line"><option value="">Association automatique</option>@foreach (var order in Model.AvailablePurchaseOrders) { foreach (var line in order.Lines) { <option value="@line.Id" data-order-id="@order.Id">@order.OrderNumber — @line.Description</option> } }</select></div>
+                            <div><label class="form-label">Référence sur facture</label><input asp-for="Input.Lines[i].ItemReference" class="form-control" placeholder="Référence" /></div>
+                            <div class="invoice-line-wide"><label class="form-label">Désignation sur facture</label><input asp-for="Input.Lines[i].Description" class="form-control" placeholder="Désignation" required /><span asp-validation-for="Input.Lines[i].Description" class="text-danger small"></span></div>
+                            <div><label class="form-label">Quantité</label><input asp-for="Input.Lines[i].Quantity" type="number" min="0.001" step="0.001" class="form-control invoice-line-quantity" /></div>
+                            <div><label class="form-label">Prix unitaire</label><input asp-for="Input.Lines[i].UnitPrice" type="number" min="0" step="0.01" class="form-control invoice-line-price" /></div>
+                            <div><label class="form-label">TVA (%)</label><input asp-for="Input.Lines[i].TaxRate" type="number" min="0" max="100" step="0.01" class="form-control invoice-line-tax" /></div>
+                        </div>
+                        <div class="invoice-line-total-row">Total TTC calculé : <strong class="invoice-line-total">—</strong></div>
+                    </article>
+                }
+            </div>
+        </div>
+        <div id="po-comparison" class="po-comparison @Model.PurchaseOrderComparisonKind" role="status" aria-live="polite">@Model.PurchaseOrderFeedback</div>
+        @if (Model.MatchFindings.Count > 0)
+        {
+            <div class="po-comparison @(Model.MatchStatus == "Non conforme" ? "warning" : "info")" role="status"><strong>Rapprochement @Model.MatchStatus.ToLowerInvariant()</strong><ul class="mb-0 mt-2">@foreach (var finding in Model.MatchFindings) { <li>@finding.Message</li> }</ul></div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.DuplicateFeedback))
+        {
+            <div class="po-comparison warning" role="status">@Model.DuplicateFeedback</div>
+        }
+        @if (Model.PossibleDuplicateInvoice is not null)
+        {
+            <label class="po-discrepancy-confirm">
+                <input asp-for="ConfirmPossibleDuplicate" class="form-check-input" />
+                <span>J’ai comparé les deux factures et confirmé qu’il s’agit d’une nouvelle facture.</span>
+            </label>
+            <span asp-validation-for="ConfirmPossibleDuplicate" class="text-danger small"></span>
+        }
+        <div class="po-comparison warning" id="discrepancy-save-notice" style="display:@(Model.NeedsDiscrepancyConfirmation ? "block" : "none")">
+            La facture sera enregistrée et restera visible dans « Mes factures ». Son écart apparaîtra dans « Écarts à valider » pour décision.
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Input.Status" class="form-label">Statut initial</label>
+            <select asp-for="Input.Status" class="form-select">
+                <option value="À payer">À payer</option>
+                <option value="Payée">Payée</option>
+            </select>
+        </div>
+
+        <div class="human-check-note">
+            <strong>Votre contrôle est nécessaire</strong>
+            <span>La reconnaissance peut se tromper. Vérifiez les champs avant l’enregistrement. Un écart sera enregistré et transmis à la page « Écarts à valider ».</span>
+        </div>
+
+        <label class="review-confirm-check">
+            <input asp-for="ConfirmAccuracy" class="form-check-input" />
+            <span>Obligatoire pour enregistrer : j’ai vérifié les informations et elles sont correctes.</span>
+        </label>
+        <span asp-validation-for="ConfirmAccuracy" class="text-danger small"></span>
+
+        <div class="form-actions review-actions">
+            <button type="submit" form="cancel-review" class="btn btn-outline-secondary">Annuler</button>
+            <button id="confirm-invoice-button" type="submit" class="btn btn-accent">Confirmer et enregistrer</button>
+        </div>
+    </section>
+</form>
+
+<form id="cancel-review" method="post" asp-page-handler="Cancel" class="d-none"></form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const orderSelect = document.getElementById('PurchaseOrderId');
+            const supplierInput = document.getElementById('Input_Supplier');
+            const totalInput = document.getElementById('Input_Total');
+            const currencyInput = document.getElementById('Input_CurrencyCode');
+            const currencySuffix = document.getElementById('invoice-currency-suffix');
+            const feedback = document.getElementById('po-comparison');
+            const invoiceLines = document.getElementById('invoice-lines');
+            const discrepancyNotice = document.getElementById('discrepancy-save-notice');
+            if (!orderSelect || !supplierInput || !totalInput || !currencyInput || !feedback) return;
+
+            const money = (value, currency) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value) + ' ' + currency;
+            const refreshComparison = () => {
+                const invoiceCurrency = currencyInput.value.trim().toUpperCase();
+                if (currencySuffix) currencySuffix.textContent = invoiceCurrency || '—';
+                const option = orderSelect.selectedOptions[0];
+                if (!option || !option.value) {
+                    feedback.className = 'po-comparison info';
+                    feedback.textContent = 'Aucun bon associé : la facture sera enregistrée sans rapprochement.';
+                    if (discrepancyNotice) discrepancyNotice.style.display = 'none';
+                    if (invoiceLines) invoiceLines.querySelectorAll('.invoice-po-line').forEach(select => filterLineOptions(select, ''));
+                    return;
+                }
+                if (invoiceLines) invoiceLines.querySelectorAll('.invoice-po-line').forEach(select => filterLineOptions(select, option.value));
+
+                const orderCurrency = (option.dataset.currency || '').toUpperCase();
+                const expected = Number(option.dataset.expected || 0);
+                const alreadyBilled = Number(option.dataset.invoiced || 0);
+                const invoiceTotal = Number((totalInput.value || '0').replace(',', '.'));
+                const supplierMatches = (option.dataset.supplier || '').trim().toLocaleLowerCase() === supplierInput.value.trim().toLocaleLowerCase();
+                const issues = [];
+                if (!supplierMatches) issues.push('le fournisseur diffère de celui du bon');
+                if (!invoiceCurrency || invoiceCurrency !== orderCurrency) {
+                    issues.push('la devise de la facture (' + (invoiceCurrency || 'non renseignée') + ') diffère de celle du bon (' + orderCurrency + '), les montants ne sont pas comparés');
+                } else {
+                    const projected = alreadyBilled + (Number.isFinite(invoiceTotal) ? invoiceTotal : 0);
+                    if (projected > expected) issues.push('dépassement cumulé de ' + money(projected - expected, orderCurrency));
+                    else {
+                        feedback.className = 'po-comparison';
+                        feedback.textContent = 'Rapprochement conforme. Reste prévu après cette facture : ' + money(Math.max(0, expected - projected), orderCurrency) + '.';
+                    }
+                }
+
+                if (issues.length) {
+                    feedback.className = 'po-comparison warning';
+                    feedback.textContent = 'Écart à vérifier : ' + issues.join(' ; ') + '. La facture sera enregistrée et transmise à la page « Écarts à valider ».';
+                    if (discrepancyNotice) discrepancyNotice.style.display = 'block';
+                } else {
+                    if (discrepancyNotice) discrepancyNotice.style.display = 'none';
+                }
+            };
+            orderSelect.addEventListener('change', refreshComparison);
+            supplierInput.addEventListener('input', refreshComparison);
+            totalInput.addEventListener('input', refreshComparison);
+            currencyInput.addEventListener('input', refreshComparison);
+            refreshComparison();
+
+            function filterLineOptions(select, orderId) {
+                select.querySelectorAll('option[data-order-id]').forEach(option => {
+                    option.hidden = Boolean(orderId) && option.dataset.orderId !== orderId;
+                    if (option.hidden && option.selected) select.value = '';
+                });
+            }
+
+            const reindexLines = () => invoiceLines?.querySelectorAll('.invoice-line-row').forEach((row, index) => row.querySelectorAll('[name]').forEach(field => {
+                field.name = field.name.replace(/Input\.Lines\[\d+\]/, `Input.Lines[${index}]`);
+                if (field.id) field.id = field.id.replace(/Input_Lines_\d+_/, `Input_Lines_${index}_`);
+            }));
+            const recalculateLines = () => invoiceLines?.querySelectorAll('.invoice-line-row').forEach(row => {
+                const quantity = Number((row.querySelector('.invoice-line-quantity')?.value || '0').replace(',', '.')) || 0;
+                const price = Number((row.querySelector('.invoice-line-price')?.value || '0').replace(',', '.')) || 0;
+                const tax = Number((row.querySelector('.invoice-line-tax')?.value || '0').replace(',', '.')) || 0;
+                const total = quantity * price * (1 + tax / 100);
+                const cell = row.querySelector('.invoice-line-total');
+                if (cell) cell.textContent = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(total);
+            });
+            document.getElementById('add-invoice-line')?.addEventListener('click', () => {
+                const index = invoiceLines.querySelectorAll('.invoice-line-row').length;
+                invoiceLines.insertAdjacentHTML('beforeend', document.getElementById('invoice-line-template').innerHTML.replaceAll('__index__', String(index)));
+                const select = invoiceLines.lastElementChild.querySelector('.invoice-po-line');
+                filterLineOptions(select, orderSelect.value);
+                reindexLines();
+            });
+            invoiceLines?.addEventListener('input', recalculateLines);
+            invoiceLines?.addEventListener('change', recalculateLines);
+            invoiceLines?.addEventListener('click', event => {
+                if (!event.target.closest('.remove-invoice-line')) return;
+                event.target.closest('.invoice-line-row').remove();
+                reindexLines();
+                recalculateLines();
+            });
+            invoiceLines?.querySelectorAll('.invoice-po-line').forEach(select => filterLineOptions(select, orderSelect.value));
+            recalculateLines();
+        })();
+    </script>
+    <template id="invoice-line-template"><article class="invoice-line-row">
+        <div class="invoice-line-card-heading"><strong>Nouvelle ligne</strong><button type="button" class="btn btn-sm btn-outline-secondary remove-invoice-line">Retirer</button></div>
+        <div class="invoice-line-grid">
+            <div class="invoice-line-wide"><label class="form-label">Article du bon de commande</label><select name="Input.Lines[__index__].PurchaseOrderLineId" id="Input_Lines___index___PurchaseOrderLineId" class="form-select invoice-po-line"><option value="">Association automatique</option>@foreach (var order in Model.AvailablePurchaseOrders) { foreach (var line in order.Lines) { <option value="@line.Id" data-order-id="@order.Id">@order.OrderNumber — @line.Description</option> } }</select></div>
+            <div><label class="form-label">Référence sur facture</label><input name="Input.Lines[__index__].ItemReference" id="Input_Lines___index___ItemReference" class="form-control" placeholder="Référence" /></div>
+            <div class="invoice-line-wide"><label class="form-label">Désignation sur facture</label><input name="Input.Lines[__index__].Description" id="Input_Lines___index___Description" class="form-control" placeholder="Désignation" required /></div>
+            <div><label class="form-label">Quantité</label><input name="Input.Lines[__index__].Quantity" id="Input_Lines___index___Quantity" class="form-control invoice-line-quantity" type="number" min="0.001" step="0.001" value="1" /></div>
+            <div><label class="form-label">Prix unitaire</label><input name="Input.Lines[__index__].UnitPrice" id="Input_Lines___index___UnitPrice" class="form-control invoice-line-price" type="number" min="0" step="0.01" value="0" /></div>
+            <div><label class="form-label">TVA (%)</label><input name="Input.Lines[__index__].TaxRate" id="Input_Lines___index___TaxRate" class="form-control invoice-line-tax" type="number" min="0" max="100" step="0.01" value="0" /></div>
+        </div><div class="invoice-line-total-row">Total TTC calculé : <strong class="invoice-line-total">—</strong></div>
+    </article></template>
+}

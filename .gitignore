@@ -1,0 +1,19 @@
+## Visual Studio / .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.rsuser
+TestResults/
+
+## Secrets et configuration locale
+appsettings.*.local.json
+.env
+
+## Fichiers téléversés par l'application
+wwwroot/uploads/
+
+## Divers
+output/
+tmp/

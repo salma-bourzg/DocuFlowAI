@@ -1,0 +1,86 @@
+@page
+@model DocuFlowAI.Pages.Receipts.CreateModel
+@{
+    ViewData["Title"] = "Nouvelle réception";
+    ViewData["WorkflowStep"] = 3;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading">
+    <div><span class="eyebrow">CONTRÔLE DES LIVRAISONS</span><h1>Enregistrer une réception</h1><p>Une commande peut être reçue en plusieurs livraisons. Saisissez uniquement les quantités arrivées aujourd’hui.</p></div>
+    <a asp-page="./Index" class="btn btn-outline-secondary">Retour aux réceptions</a>
+</div>
+
+<div class="form-panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary text-danger"></div>
+    <form method="post">
+        <input asp-for="ReturnToExceptions" type="hidden" />
+        <input type="hidden" id="receipt-selected-order" name="purchaseOrderId" value="@Model.Input.PurchaseOrderId" />
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Input.ReceiptNumber" class="form-label">Numéro de réception *</label><input asp-for="Input.ReceiptNumber" class="form-control" placeholder="Ex. REC-2026-001" /><span asp-validation-for="Input.ReceiptNumber" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.PurchaseOrderId" class="form-label">Bon de commande *</label><select asp-for="Input.PurchaseOrderId" class="form-select" id="receipt-order"><option value="">Choisir un bon</option>@foreach (var order in Model.AvailableOrders) { <option value="@order.Id">@order.OrderNumber — @order.Supplier</option> }</select><span asp-validation-for="Input.PurchaseOrderId" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.ReceivedAt" class="form-label">Date de réception *</label><input asp-for="Input.ReceivedAt" type="date" class="form-control" /><span asp-validation-for="Input.ReceivedAt" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.DeliveryNoteNumber" class="form-label">Numéro du bon de livraison</label><input asp-for="Input.DeliveryNoteNumber" class="form-control" /></div>
+            <div class="col-12"><label asp-for="Input.Notes" class="form-label">Remarques</label><textarea asp-for="Input.Notes" class="form-control" rows="2" placeholder="Ex. 2 cartons livrés, 1 carton en attente."></textarea></div>
+        </div>
+
+        @if (Model.SelectedOrder is null)
+        {
+            <div class="po-comparison info mt-4">Choisis un bon de commande pour afficher les articles à réceptionner.</div>
+            <button type="submit" class="btn btn-outline-primary mt-3" formmethod="get" formaction="@Url.Page("./Create")">Afficher les articles</button>
+        }
+        else if (Model.SelectedOrder.Lines.Count == 0)
+        {
+            <div class="po-comparison warning mt-4">Ce bon ne contient aucune ligne d’article. Ajoute d’abord ses articles avant d’enregistrer une réception.</div>
+        }
+        else
+        {
+            <div class="table-panel mt-4">
+                <div class="table-panel-header"><div><h2>Quantités reçues</h2><p>@Model.SelectedOrder.OrderNumber — @Model.SelectedOrder.Supplier</p></div></div>
+                <div asp-validation-for="Input.Lines" class="text-danger small px-3"></div>
+                <div class="table-responsive"><table class="table app-table align-middle mb-0">
+                    <thead><tr><th>Article</th><th>Commandé</th><th>Déjà reçu</th><th>À réceptionner maintenant</th></tr></thead>
+                    <tbody>
+                    @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                    {
+                        <tr>
+                            <td>@Model.Input.Lines[i].Description<input asp-for="Input.Lines[i].PurchaseOrderLineId" type="hidden" /><input asp-for="Input.Lines[i].Description" type="hidden" /><input asp-for="Input.Lines[i].QuantityOrdered" type="hidden" /><input asp-for="Input.Lines[i].AlreadyReceived" type="hidden" /></td>
+                            <td>@Model.Input.Lines[i].QuantityOrdered.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td>
+                            <td>@Model.Input.Lines[i].AlreadyReceived.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td>
+                            <td data-ordered="@Model.Input.Lines[i].QuantityOrdered" data-already="@Model.Input.Lines[i].AlreadyReceived">
+                                <span class="confidence-note d-block mb-1">À recevoir avant cette livraison : @Math.Max(0m, Model.Input.Lines[i].QuantityOrdered - Model.Input.Lines[i].AlreadyReceived).ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</span>
+                                <input asp-for="Input.Lines[i].QuantityReceived" class="form-control receipt-quantity" type="number" min="0" max="@(Math.Max(0m, Model.Input.Lines[i].QuantityOrdered - Model.Input.Lines[i].AlreadyReceived))" step="0.001" />
+                                <span class="confidence-note d-block mt-1 receipt-remaining">Reste après cette réception : @Math.Max(0m, Model.Input.Lines[i].QuantityOrdered - Model.Input.Lines[i].AlreadyReceived - Model.Input.Lines[i].QuantityReceived).ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</span>
+                                <span asp-validation-for="Input.Lines[i].QuantityReceived" class="text-danger small"></span>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            </div>
+            <div class="human-check-note mt-4"><strong>Contrôle automatique des quantités</strong><span>Chaque ligne affiche ce qu’il reste après la livraison saisie. Une réception supérieure au reliquat sera refusée.</span></div>
+            <div class="form-actions mt-4"><a asp-page="./Index" class="btn btn-outline-secondary">Annuler</a><button type="submit" class="btn btn-accent">Enregistrer la réception</button></div>
+        }
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const select = document.getElementById('receipt-order');
+            const queryId = document.getElementById('receipt-selected-order');
+            select?.addEventListener('change', () => { if (queryId) queryId.value = select.value; });
+            document.querySelectorAll('.receipt-quantity').forEach(input => {
+                const update = () => {
+                    const cell = input.closest('td');
+                    const remaining = Number(cell?.dataset.ordered || 0) - Number(cell?.dataset.already || 0) - Number(input.value || 0);
+                    const label = cell?.querySelector('.receipt-remaining');
+                    if (label) label.textContent = 'Reste après cette réception : ' + new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 }).format(Math.max(0, remaining));
+                };
+                input.addEventListener('input', update);
+                update();
+            });
+        })();
+    </script>
+}

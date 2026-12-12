@@ -1,0 +1,195 @@
+@page
+@model DocuFlowAI.Pages.IndexModel
+
+@{
+    ViewData["Title"] = "Tableau de bord";
+}
+
+<div class="page-heading dashboard-heading">
+    <div>
+        <span class="eyebrow">VUE D’ENSEMBLE</span>
+        <h1>Tableau de bord</h1>
+        <p>Suivez les factures, les réceptions et les écarts de rapprochement.</p>
+    </div>
+    <a asp-page="/Invoices/Create" class="btn btn-accent">
+        Ajouter une facture
+    </a>
+</div>
+
+<section class="dashboard-workflow" aria-label="Parcours de traitement">
+    <div><span class="eyebrow">COMMENT UTILISER DOCUFLOW AI</span><h2>Suivez les étapes dans cet ordre</h2><p>Les articles et les commandes préparent le contrôle. La facture est ensuite analysée et rapprochée.</p></div>
+    <partial name="_WorkflowSteps" />
+</section>
+
+<section class="dashboard-stats" aria-label="Indicateurs des factures">
+    <article class="card dashboard-stat stat-blue">
+        <div class="stat-topline">
+            <span class="stat-caption">Toutes les factures</span>
+        </div>
+        <h2 class="stat-value">@Model.TotalInvoices</h2>
+        <span class="stat-footnote">Factures enregistrées</span>
+    </article>
+
+    <article class="card dashboard-stat stat-orange">
+        <div class="stat-topline">
+            <span class="stat-caption">À payer</span>
+        </div>
+        <h2 class="stat-value">@Model.UnpaidCount</h2>
+        <span class="stat-footnote">@Model.OverdueCount en retard</span>
+    </article>
+
+    <article class="card dashboard-stat stat-purple">
+        <div class="stat-topline">
+            <span class="stat-caption">À payer · @Model.SelectedCurrencyCode</span>
+        </div>
+        <h2 class="stat-value">@Model.UnpaidAmount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.SelectedCurrencyCode</h2>
+        <span class="stat-footnote">Total restant à régler dans cette devise</span>
+    </article>
+
+    <article class="card dashboard-stat stat-green">
+        <div class="stat-topline">
+            <span class="stat-caption">Payées</span>
+        </div>
+        <h2 class="stat-value">@Model.PaidCount</h2>
+        <span class="stat-footnote">Factures réglées</span>
+    </article>
+</section>
+
+<section class="dashboard-stats" aria-label="Indicateurs des achats et contrôles">
+    <article class="card dashboard-stat stat-blue">
+        <div class="stat-topline"><span class="stat-caption">Réceptions enregistrées</span></div>
+        <h2 class="stat-value">@Model.TotalReceipts</h2>
+        <a asp-page="/Receipts/Index" class="stat-footnote">Consulter les réceptions</a>
+    </article>
+    <article class="card dashboard-stat stat-orange">
+        <div class="stat-topline"><span class="stat-caption">Commandes partiellement reçues</span></div>
+        <h2 class="stat-value">@Model.PartiallyReceivedOrders</h2>
+        <a asp-page="/PurchaseOrders/Index" class="stat-footnote">Suivre les bons</a>
+    </article>
+    <article class="card dashboard-stat stat-purple">
+        <div class="stat-topline"><span class="stat-caption">Rapprochements non conformes</span></div>
+        <h2 class="stat-value">@Model.NonConformingInvoices</h2>
+        <span class="stat-footnote">@Model.IncompleteMatches rapprochement(s) incomplet(s)</span>
+    </article>
+    <article class="card dashboard-stat stat-green">
+        <div class="stat-topline"><span class="stat-caption">Décisions Admin en attente</span></div>
+        <h2 class="stat-value">@Model.PendingAdminDecisions</h2>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-page="/Admin/Exceptions" class="stat-footnote">Examiner les écarts</a>
+        }
+        else
+        {
+            <span class="stat-footnote">À examiner par un administrateur</span>
+        }
+    </article>
+</section>
+
+<section class="dashboard-insights" aria-label="Analyse des factures">
+    <article class="insight-panel">
+        <div class="section-heading compact-heading">
+            <div>
+                <span class="eyebrow">ÉVOLUTION</span>
+                <h2>Dépenses mensuelles · @Model.SelectedCurrencyCode</h2>
+            </div>
+            <form method="get" class="insight-period d-flex align-items-center gap-2">
+                <label for="currency-filter">Devise</label>
+                <select id="currency-filter" name="currency" class="form-select form-select-sm" onchange="this.form.submit()">
+                    @foreach (var currencyCode in Model.CurrencyCodes)
+                    {
+                        <option value="@currencyCode" selected="@(currencyCode == Model.SelectedCurrencyCode)">@currencyCode</option>
+                    }
+                    @if (Model.CurrencyCodes.Count == 0) { <option selected>EUR</option> }
+                </select>
+                <span>6 derniers mois</span>
+            </form>
+        </div>
+        <div class="monthly-chart" role="img" aria-label="Montant total des factures par mois sur les six derniers mois">
+            @foreach (var month in Model.MonthlyExpenses)
+            {
+                <div class="monthly-chart-column" title="@month.AccessibleLabel : @month.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.SelectedCurrencyCode">
+                    <span class="monthly-chart-value">@(month.Total == 0 ? "—" : month.Total.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")))</span>
+                    <div class="monthly-chart-track"><span class="monthly-chart-bar" style="height: @month.Height%"></span></div>
+                    <span class="monthly-chart-label">@month.Label</span>
+                </div>
+            }
+        </div>
+        <p class="chart-footnote">Les montants n’additionnent que les factures en @Model.SelectedCurrencyCode.</p>
+    </article>
+
+    <article class="insight-panel payment-insight">
+        <div class="section-heading compact-heading">
+            <div>
+                <span class="eyebrow">SITUATION</span>
+                <h2>État des paiements</h2>
+            </div>
+        </div>
+        <div class="payment-chart-wrap">
+            <div class="payment-donut" role="img" aria-label="@Model.PaidPercentage % du montant total suivi en @Model.SelectedCurrencyCode est payé" style="--paid-ratio: @Model.PaidPercentage%">
+                <div><strong>@Model.PaidPercentage%</strong><span>réglé</span></div>
+            </div>
+            <div class="payment-legend">
+                <div><span class="legend-dot paid-dot"></span><span>Payées</span><strong>@Model.PaidAmount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.SelectedCurrencyCode</strong></div>
+                <div><span class="legend-dot unpaid-dot"></span><span>À payer</span><strong>@Model.UnpaidAmount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.SelectedCurrencyCode</strong></div>
+            </div>
+        </div>
+        <p class="chart-footnote">Répartition calculée uniquement en @Model.SelectedCurrencyCode.</p>
+    </article>
+</section>
+
+<section class="dashboard-lower">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">ACTIVITÉ RÉCENTE</span>
+            <h2>Dernières factures</h2>
+        </div>
+        <a asp-page="/Invoices/Index" class="text-link">Voir toutes les factures <span aria-hidden="true">→</span></a>
+    </div>
+
+    @if (Model.LatestInvoices.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>Aucune facture pour le moment</h3>
+            <p>Ajoutez votre première facture pour commencer le suivi.</p>
+            <a asp-page="/Invoices/Create" class="btn btn-accent">Ajouter une facture</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-panel">
+            <div class="table-responsive">
+                <table class="table app-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Fournisseur</th>
+                            <th>Date</th>
+                            <th>Échéance</th>
+                            <th>Montant</th>
+                            <th>Statut</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var invoice in Model.LatestInvoices)
+                        {
+                            <tr>
+                                <td><span class="invoice-number">@invoice.Number</span></td>
+                                <td>@invoice.Supplier</td>
+                                <td>@invoice.Date.ToString("dd/MM/yyyy")</td>
+                                <td>@(invoice.DueDate?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                <td class="amount-cell">@invoice.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @invoice.CurrencyCode</td>
+                                <td><span class="status-pill @(invoice.Status == "Payée" ? "status-paid" : "status-unpaid")">@(invoice.IsOverdue ? "En retard" : invoice.Status)</span></td>
+                                <td class="text-end">
+                                    <a asp-page="/Invoices/Details" asp-route-id="@invoice.Id" class="btn btn-sm btn-outline-primary">Détails</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>
+
+

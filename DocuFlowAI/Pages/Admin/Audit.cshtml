@@ -1,0 +1,23 @@
+@page
+@model DocuFlowAI.Pages.Admin.AuditModel
+@{
+    ViewData["Title"] = "Journal d’audit";
+}
+
+<div class="page-heading"><div><span class="eyebrow">ADMINISTRATION</span><h1>Journal d’audit</h1><p>Historique des actions sensibles avec le compte qui les a réalisées et leur date.</p></div></div>
+<div class="table-panel">
+    <div class="table-panel-header"><div><h2>Activité récente</h2><p>Les 250 actions les plus récentes</p></div></div>
+    @if (Model.Events.Count == 0)
+    {
+        <div class="empty-state border-0 shadow-none"><h2>Aucune action enregistrée</h2><p>Les prochaines créations, modifications et décisions apparaîtront ici.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table app-table align-middle mb-0"><thead><tr><th>Date</th><th>Compte</th><th>Action</th><th>Élément</th><th>Détail / justification</th></tr></thead><tbody>
+        @foreach (var item in Model.Events)
+        {
+            <tr><td class="text-nowrap">@item.OccurredAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@item.ActorName</td><td>@item.Action</td><td>@item.EntityType <span class="text-muted">@item.EntityId</span></td><td>@item.Summary@if (!string.IsNullOrWhiteSpace(item.Reason)) { <div class="small text-muted mt-1">Motif : @item.Reason</div> }</td></tr>
+        }
+        </tbody></table></div>
+    }
+</div>

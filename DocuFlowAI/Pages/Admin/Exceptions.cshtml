@@ -1,0 +1,96 @@
+@page
+@model DocuFlowAI.Pages.Admin.ExceptionsModel
+@{
+    ViewData["Title"] = "Écarts à valider";
+}
+
+<div class="page-heading"><div><span class="eyebrow">SUIVI ADMIN</span><h1>Écarts et livraisons à suivre</h1><p>Les factures non conformes nécessitent une décision. Les réceptions partielles indiquent les quantités encore attendues.</p></div></div>
+@if (TempData["ExceptionMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+<div asp-validation-summary="ModelOnly" class="validation-summary text-danger"></div>
+<section class="table-panel mb-4">
+    <div class="table-panel-header">
+        <div><h2>Livraisons partielles · reliquats</h2><p>Une réception partielle n’est pas une anomalie de facture : elle montre ce qu’il reste à recevoir. L’Admin peut enregistrer la suite depuis cette liste.</p></div>
+        <span class="status-pill po-status-partial">@Model.PartialPurchaseOrders.Count bon(s) à compléter</span>
+    </div>
+    @if (Model.PartialPurchaseOrders.Count == 0)
+    {
+        <div class="empty-state border-0 shadow-none"><h3>Aucun reliquat de livraison</h3><p>Les bons partiellement reçus apparaîtront ici avec les quantités encore attendues.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead><tr><th>Bon de commande</th><th>Fournisseur</th><th>Article</th><th>Commandé</th><th>Reçu</th><th>En attente</th><th class="text-end">Action</th></tr></thead>
+                <tbody>
+                    @foreach (var order in Model.PartialPurchaseOrders)
+                    {
+                        @foreach (var line in order.Lines.Where(line => Model.GetRemainingQuantity(order, line) > 0.001m))
+                        {
+                            <tr>
+                                <td><span class="invoice-number">@order.OrderNumber</span></td>
+                                <td>@order.Supplier</td>
+                                <td>@line.Description</td>
+                                <td>@line.QuantityOrdered.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td>
+                                <td>@Model.GetReceivedQuantity(order, line).ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td>
+                                <td><strong>@Model.GetRemainingQuantity(order, line).ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</strong></td>
+                                <td class="text-end"><a asp-page="/Receipts/Create" asp-route-purchaseOrderId="@order.Id" asp-route-returnToExceptions="true" class="btn btn-sm btn-outline-primary">Enregistrer la suite</a></td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<section class="table-panel mb-4">
+    <div class="table-panel-header"><div><h2>Résolus récemment</h2><p>Les écarts de facture conformes après une réception et les reliquats soldés restent visibles ici.</p></div></div>
+    @if (Model.ResolvedItems.Count == 0)
+    {
+        <div class="empty-state border-0 shadow-none"><p>Aucun écart ou reliquat récemment résolu.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table app-table align-middle mb-0">
+            <thead><tr><th>Résultat</th><th>Élément</th><th>Détail</th><th>Date</th></tr></thead>
+            <tbody>@foreach (var item in Model.ResolvedItems)
+            {
+                <tr><td><span class="status-pill status-paid">@item.Action</span></td><td>@item.EntityType · @item.EntityId</td><td>@item.Summary</td><td>@item.OccurredAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td></tr>
+            }</tbody>
+        </table></div>
+    }
+</section>
+<section class="mb-4">
+    <div class="section-heading"><div><h2>Factures non conformes</h2><p>Ces factures demandent une validation Admin avant leur traitement.</p></div></div>
+@if (Model.PendingInvoices.Count == 0)
+{
+    <div class="empty-state"><h3>Aucune facture non conforme en attente</h3><p>Les factures qui présentent un écart de fournisseur, de devise ou de montant apparaîtront ici.</p></div>
+}
+else
+{
+    @foreach (var invoice in Model.PendingInvoices)
+    {
+        <section class="detail-panel mb-4">
+            <div class="panel-heading"><div><h2>Facture @invoice.Number</h2><p>@invoice.Supplier · @invoice.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @invoice.CurrencyCode · @invoice.Date.ToString("dd/MM/yyyy")</p></div><span class="status-pill po-status-review">En attente</span></div>
+            <p>Bon associé : @(invoice.PurchaseOrder?.OrderNumber ?? "aucun")</p>
+            <a asp-page="/Invoices/Details" asp-route-id="@invoice.Id" class="btn btn-sm btn-outline-primary mb-3">Voir la facture</a>
+            @if (!string.IsNullOrWhiteSpace(invoice.MatchFindingsJson))
+            {
+                <div class="po-comparison warning">
+                    <strong>Anomalies détectées</strong>
+                    <ul class="mb-0 mt-2">
+                        @foreach (var finding in DocuFlowAI.Pages.Admin.ExceptionsModel.ParseFindings(invoice.MatchFindingsJson))
+                        {
+                            <li>@finding.Message</li>
+                        }
+                    </ul>
+                </div>
+            }
+            <form method="post" asp-page-handler="Decide" class="mt-3">
+                <input type="hidden" name="id" value="@invoice.Id" />
+                <div class="mb-3"><label class="form-label" for="reason-@invoice.Id">Motif obligatoire pour la décision</label><textarea class="form-control" id="reason-@invoice.Id" name="reason" rows="2" maxlength="1000" required placeholder="Explique pourquoi l’écart est accepté ou pourquoi la facture est rejetée."></textarea></div>
+                <div class="form-actions"><button type="submit" name="decision" value="reject" class="btn btn-outline-danger">Rejeter</button><button type="submit" name="decision" value="approve" class="btn btn-accent">Approuver l’écart</button></div>
+            </form>
+        </section>
+    }
+}
+</section>

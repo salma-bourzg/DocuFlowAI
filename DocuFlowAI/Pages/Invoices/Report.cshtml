@@ -1,0 +1,62 @@
+@page "{id:int}"
+@model DocuFlowAI.Pages.Invoices.ReportModel
+
+@{
+    ViewData["Title"] = "Rapport de facture";
+    ViewData["PrintReport"] = true;
+}
+
+<div class="report-toolbar no-print">
+    <a asp-page="./Details" asp-route-id="@Model.Invoice.Id" class="btn btn-outline-secondary">Retour à la facture</a>
+    <button type="button" class="btn btn-accent" onclick="window.print()">Imprimer / enregistrer en PDF</button>
+</div>
+
+<article class="invoice-report" aria-labelledby="report-title">
+    <header class="report-header">
+        <div>
+            <span class="eyebrow">DOCUFLOW AI · RAPPORT DE CONTRÔLE</span>
+            <h1 id="report-title">Résumé de la facture</h1>
+            <p>Résumé du document enregistré dans la plateforme.</p>
+        </div>
+        <span class="status-pill @(Model.Invoice.Status == "Payée" ? "status-paid" : "status-unpaid")">@(Model.Invoice.IsOverdue ? "En retard" : Model.Invoice.Status)</span>
+    </header>
+
+    <section class="report-main-grid">
+        <dl class="report-facts">
+            <div><dt>Numéro de facture</dt><dd>@Model.Invoice.Number</dd></div>
+            <div><dt>Fournisseur</dt><dd>@Model.Invoice.Supplier</dd></div>
+            <div><dt>Date de facture</dt><dd>@Model.Invoice.Date.ToString("dd/MM/yyyy")</dd></div>
+            <div><dt>Date d’échéance</dt><dd>@(Model.Invoice.DueDate?.ToString("dd/MM/yyyy") ?? "Non renseignée") @(Model.Invoice.IsOverdue ? "· EN RETARD" : "")</dd></div>
+            <div class="report-total"><dt>Montant total</dt><dd>@Model.Invoice.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.Invoice.CurrencyCode</dd></div>
+            <div><dt>État</dt><dd>@Model.Invoice.Status</dd></div>
+            <div><dt>Fichier d’origine</dt><dd>@Model.SourceFileName</dd></div>
+            @if (Model.Invoice.DiscrepancyApprovedAtUtc.HasValue)
+            {
+                <div><dt>Écart validé par</dt><dd>@Model.Invoice.DiscrepancyApprovedBy · @Model.Invoice.DiscrepancyApprovedAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd></div>
+                <div><dt>Motif de validation</dt><dd>@Model.Invoice.DiscrepancyReason</dd></div>
+            }
+        </dl>
+
+        <section class="report-document" aria-label="Document source associé">
+            <h2>Document associé</h2>
+            @if (!Model.HasSourceFile)
+            {
+                <p class="report-document-empty">Le fichier source n’est pas disponible sur cet appareil.</p>
+            }
+            else if (Model.IsImage)
+            {
+                <img src="?handler=Document" alt="Image de la facture originale" />
+            }
+            else
+            {
+                <div class="report-pdf-placeholder"><strong>PDF</strong><span>Le document original est associé à cette facture.</span></div>
+                <a class="no-print report-source-link" asp-page-handler="Document" asp-route-id="@Model.Invoice.Id" target="_blank" rel="noopener">Ouvrir le PDF original</a>
+            }
+        </section>
+    </section>
+
+    <footer class="report-footer">
+        <span>Rapport généré le @DateTime.Now.ToString("dd/MM/yyyy à HH:mm")</span>
+        <span>DocuFlow AI · Gestion des factures</span>
+    </footer>
+</article>

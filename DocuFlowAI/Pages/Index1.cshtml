@@ -1,0 +1,98 @@
+﻿@page
+@model DocuFlowAI.Pages.IndexModel
+
+@{
+    ViewData["Title"] = "Tableau de bord";
+}
+
+<h1>Tableau de bord</h1>
+<p>Vue générale des factures enregistrées.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Nombre de factures</h2>
+                <p class="display-6">@Model.TotalInvoices</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Factures à payer</h2>
+                <p class="display-6">@Model.UnpaidCount</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Montant à payer</h2>
+                <p class="display-6">@Model.UnpaidAmount.ToString("N2")</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Factures payées</h2>
+                <p class="display-6">@Model.PaidCount</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<a asp-page="/Invoices/Index" class="btn btn-primary mb-4">
+    Voir toutes les factures
+</a>
+
+<a asp-page="/Invoices/Create" class="btn btn-success mb-4">
+    Ajouter une facture
+</a>
+
+<h2>Les cinq dernières factures</h2>
+
+@if (Model.LatestInvoices.Count == 0)
+{
+    <p>Aucune facture enregistrée pour le moment.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Numéro</th>
+                    <th>Fournisseur</th>
+                    <th>Date</th>
+                    <th>Montant</th>
+                    <th>Statut</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var invoice in Model.LatestInvoices)
+                {
+                    <tr>
+                        <td>@invoice.Number</td>
+                        <td>@invoice.Supplier</td>
+                        <td>@invoice.Date.ToString("dd/MM/yyyy")</td>
+                        <td>@invoice.Total.ToString("N2")</td>
+                        <td>@invoice.Status</td>
+                        <td>
+                            <a asp-page="/Invoices/Details"
+                               asp-route-id="@invoice.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                Détails
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

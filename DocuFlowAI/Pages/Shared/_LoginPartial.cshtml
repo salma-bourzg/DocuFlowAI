@@ -1,0 +1,14 @@
+@using DocuFlowAI.Models
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@if (SignInManager.IsSignedIn(User))
+{
+    <span class="me-2">@User.Identity?.Name</span>
+    <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/Identity/Account/Login" class="d-inline">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Déconnexion</button>
+    </form>
+}
+else
+{
+    <a class="btn btn-sm btn-outline-secondary" asp-area="Identity" asp-page="/Account/Login">Connexion</a>
+}

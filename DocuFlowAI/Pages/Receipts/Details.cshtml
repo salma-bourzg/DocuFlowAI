@@ -1,0 +1,16 @@
+@page "{id:int}"
+@model DocuFlowAI.Pages.Receipts.DetailsModel
+@{
+    ViewData["Title"] = "Détail de la réception";
+    ViewData["WorkflowStep"] = 3;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading"><div><span class="eyebrow">LIVRAISON ENREGISTRÉE</span><h1>Réception @Model.Receipt.ReceiptNumber</h1><p>Réception du @Model.Receipt.ReceivedAt.ToString("dd/MM/yyyy") pour le bon @Model.Receipt.PurchaseOrder.OrderNumber.</p></div><div class="table-actions"><a asp-page="./Index" class="btn btn-outline-secondary">Retour aux réceptions</a>@if (Model.Receipt.Status != "Annulée") { <a asp-page="./Edit" asp-route-id="@Model.Receipt.Id" class="btn btn-outline-primary">Modifier</a><form method="post" asp-page-handler="Cancel" asp-route-id="@Model.Receipt.Id" onsubmit="return confirm('Annuler cette réception ? Les quantités seront retirées du rapprochement, mais l’historique restera conservé.');"><button type="submit" class="btn btn-outline-danger">Annuler la réception</button></form> }</div></div>
+@if (TempData["ReceiptMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+<div class="detail-grid">
+    <section class="detail-panel"><div class="panel-heading"><div><h2>Informations</h2><p>Réception enregistrée</p></div></div>
+        <dl class="invoice-details"><div><dt>État</dt><dd>@Model.Receipt.Status</dd></div><div><dt>Fournisseur</dt><dd>@Model.Receipt.PurchaseOrder.Supplier</dd></div><div><dt>Bon de commande</dt><dd>@Model.Receipt.PurchaseOrder.OrderNumber</dd></div><div><dt>Date</dt><dd>@Model.Receipt.ReceivedAt.ToString("dd/MM/yyyy")</dd></div><div><dt>Bon de livraison</dt><dd>@(Model.Receipt.DeliveryNoteNumber ?? "—")</dd></div><div><dt>Remarques</dt><dd>@(Model.Receipt.Notes ?? "—")</dd></div></dl>
+    </section>
+    <section class="detail-panel"><div class="panel-heading"><div><h2>Articles reçus</h2><p>Quantités de cette livraison</p></div></div><div class="table-responsive"><table class="table app-table align-middle"><thead><tr><th>Article</th><th>Référence</th><th>Quantité reçue</th></tr></thead><tbody>@foreach (var line in Model.Receipt.Lines) { <tr><td>@line.PurchaseOrderLine.Description</td><td>@(line.PurchaseOrderLine.ItemReference ?? "—")</td><td>@line.QuantityReceived.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td></tr> }</tbody></table></div></section>
+</div>

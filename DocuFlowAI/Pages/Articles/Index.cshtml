@@ -1,0 +1,59 @@
+@page
+@model DocuFlowAI.Pages.Articles.IndexModel
+@{
+    ViewData["Title"] = "Catalogue des articles";
+    ViewData["WorkflowStep"] = 1;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading">
+    <div><span class="eyebrow">ÉTAPE 1 · PRÉPARER LES ACHATS</span><h1>Catalogue des articles</h1><p>Enregistrez les références réutilisables avant de créer vos bons de commande.</p></div>
+    <a asp-page="/PurchaseOrders/Create" class="btn btn-accent">Continuer vers un bon</a>
+</div>
+
+@if (TempData["ArticleMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
+
+<section class="article-intro">
+    <strong>À quoi sert cette page ?</strong>
+    <p>Un article est un produit ou service que vous commandez souvent : référence, désignation, unité et TVA habituelle. Le prix reste saisi sur chaque bon. Pour un achat ponctuel, vous pouvez aussi saisir la ligne directement sur le bon.</p>
+</section>
+
+<div class="article-layout">
+    <section class="form-panel article-create-panel">
+        <h2>Ajouter un article</h2>
+        <p class="confidence-note">Vous pourrez ensuite le choisir dans les lignes du bon de commande.</p>
+        <form method="post">
+            <div class="mb-3"><label asp-for="Input.Reference" class="form-label">Référence</label><input asp-for="Input.Reference" class="form-control" placeholder="Ex. PAP-A4-80" /><span asp-validation-for="Input.Reference" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Input.Description" class="form-label">Désignation</label><input asp-for="Input.Description" class="form-control" placeholder="Ex. Papier A4 blanc 80 g/m²" /><span asp-validation-for="Input.Description" class="text-danger small"></span></div>
+            <div class="row g-3">
+                <div class="col-sm-6"><label asp-for="Input.Unit" class="form-label">Unité</label><input asp-for="Input.Unit" class="form-control" placeholder="unité, boîte, heure…" /><span asp-validation-for="Input.Unit" class="text-danger small"></span></div>
+                <div class="col-sm-6"><label asp-for="Input.DefaultTaxRate" class="form-label">TVA habituelle (%)</label><input asp-for="Input.DefaultTaxRate" type="number" min="0" max="100" step="0.01" class="form-control" /><span asp-validation-for="Input.DefaultTaxRate" class="text-danger small"></span></div>
+            </div>
+            <div class="form-actions mt-4"><button type="submit" class="btn btn-accent">Ajouter au catalogue</button></div>
+        </form>
+    </section>
+
+    <section class="table-panel article-list-panel">
+        <div class="table-panel-header"><div><h2>Articles enregistrés</h2><p>@Model.Articles.Count article(s) · les articles archivés restent dans l’historique</p></div></div>
+        @if (Model.Articles.Count == 0)
+        {
+            <div class="empty-state border-0 shadow-none"><h3>Le catalogue est vide</h3><p>Ajoutez un premier article, puis utilisez-le sur un bon de commande.</p></div>
+        }
+        else
+        {
+            <div class="table-responsive"><table class="table app-table align-middle mb-0">
+                <thead><tr><th>Référence</th><th>Désignation</th><th>Unité</th><th>TVA</th><th>État</th><th></th></tr></thead>
+                <tbody>@foreach (var article in Model.Articles)
+                {
+                    <tr>
+                        <td><strong class="invoice-number">@article.Reference</strong></td><td>@article.Description</td><td>@article.Unit</td>
+                        <td>@article.DefaultTaxRate.ToString("0.##") %</td><td><span class="status-pill @(article.IsActive ? "status-paid" : "status-unpaid")">@(article.IsActive ? "Actif" : "Archivé")</span></td>
+                        <td class="text-end"><div class="d-flex justify-content-end gap-2"><a asp-page="./Edit" asp-route-id="@article.Id" class="btn btn-sm btn-outline-primary">Modifier</a><form method="post" asp-page-handler="Archive" asp-route-id="@article.Id"><button type="submit" class="btn btn-sm btn-outline-secondary">@(article.IsActive ? "Archiver" : "Réactiver")</button></form></div></td>
+                    </tr>
+                }</tbody>
+            </table></div>
+        }
+    </section>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

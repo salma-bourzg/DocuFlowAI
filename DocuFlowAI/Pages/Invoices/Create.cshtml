@@ -1,0 +1,77 @@
+@page
+@model DocuFlowAI.Pages.Invoices.CreateModel
+
+@{
+    ViewData["Title"] = "Ajouter une facture";
+    ViewData["WorkflowStep"] = 4;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">ÉTAPE 4 SUR 4 · IMPORT DE LA FACTURE</span>
+        <h1>Ajouter une facture</h1>
+        <p>Importez le document. Les champs seront proposés par l’OCR, puis vérifiés avant l’enregistrement.</p>
+    </div>
+    <a asp-page="./Index" class="btn btn-outline-secondary">Retour aux factures</a>
+</div>
+
+<div class="form-panel upload-only-panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary text-danger"></div>
+    @if (!string.IsNullOrWhiteSpace(Model.OcrMessage))
+    {
+        <div class="alert alert-info" role="status">@Model.OcrMessage</div>
+    }
+
+    <div class="upload-workflow-note">
+        <strong>Ici, importez uniquement une facture fournisseur.</strong>
+        <span>Un bon de commande se crée dans « Bons de commande ». Les champs extraits par l’OCR seront ensuite vérifiés avant l’enregistrement.</span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        <input asp-for="PendingStoredFileName" type="hidden" />
+        <input asp-for="PendingFileDisplayName" type="hidden" />
+
+        <div class="file-section">
+            <label class="form-label" for="invoice-file">Fichier de la facture <span class="required-mark">*</span></label>
+            <div class="file-dropzone">
+                <span class="upload-icon" aria-hidden="true">↑</span>
+                <strong>Sélectionnez le document à analyser</strong>
+                <p>PDF, JPG ou PNG · 4 Mo maximum pour l’analyse Azure OCR gratuite · 2 pages PDF maximum</p>
+                <input id="invoice-file"
+                       type="file"
+                       name="UploadedFile"
+                       accept=".pdf,.jpg,.jpeg,.png"
+                       class="form-control"
+                       required />
+                @if (!string.IsNullOrWhiteSpace(Model.PendingFileDisplayName))
+                {
+                    <p id="pending-file-note" class="form-text text-success mb-0">
+                        Fichier conservé : @Model.PendingFileDisplayName. Sélectionnez-le à nouveau pour relancer l’analyse.
+                    </p>
+                }
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a asp-page="./Index" class="btn btn-outline-secondary">Annuler</a>
+            <button type="submit" asp-page-handler="Analyze" class="btn btn-accent">
+                Analyser avec Azure OCR
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("invoice-file")?.addEventListener("change", function () {
+            const pendingName = document.getElementById("PendingStoredFileName");
+            const pendingDisplayName = document.getElementById("PendingFileDisplayName");
+            if (this.files?.length) {
+                if (pendingName) pendingName.value = "";
+                if (pendingDisplayName) pendingDisplayName.value = "";
+                document.getElementById("pending-file-note")?.remove();
+            }
+        });
+    </script>
+}

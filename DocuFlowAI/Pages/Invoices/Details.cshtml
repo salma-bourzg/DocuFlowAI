@@ -1,0 +1,126 @@
+@page "{id:int}"
+@model DocuFlowAI.Pages.Invoices.DetailsModel
+
+@{
+    ViewData["Title"] = "Détail de la facture";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">CONSULTATION</span>
+        <h1>Détail de la facture</h1>
+        <p>Consultez les informations enregistrées pour ce document.</p>
+    </div>
+    <div class="heading-actions">
+        <a asp-page="./Index" class="btn btn-outline-secondary">Retour à la liste</a>
+        @if (Model.Invoice.Status != "Annulée") { <a asp-page="./Edit" asp-route-id="@Model.Invoice.Id" class="btn btn-accent">Modifier</a> }
+        @if (Model.Invoice.Status is not ("Annulée" or "Payée")) { <form method="post" asp-page-handler="Cancel" asp-route-id="@Model.Invoice.Id" onsubmit="return confirm('Annuler cette facture ? Elle restera consultable dans l’historique et ne comptera plus dans le rapprochement.');"><button type="submit" class="btn btn-outline-danger">Annuler la facture</button></form> }
+        <a asp-page="./Report" asp-route-id="@Model.Invoice.Id" class="btn btn-outline-primary">Rapport 1 page</a>
+    </div>
+</div>
+
+@if (TempData["InvoiceMessage"] is string successMessage)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+
+<div class="detail-grid">
+    <section class="detail-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Informations de la facture</h2>
+                <p>Données actuellement enregistrées</p>
+            </div>
+        </div>
+        <dl class="invoice-details">
+            <div><dt>Numéro</dt><dd class="invoice-number">@Model.Invoice.Number</dd></div>
+            <div><dt>Fournisseur</dt><dd>@Model.Invoice.Supplier</dd></div>
+            <div><dt>Date</dt><dd>@Model.Invoice.Date.ToString("dd/MM/yyyy")</dd></div>
+            <div><dt>Échéance</dt><dd>@(Model.Invoice.DueDate?.ToString("dd/MM/yyyy") ?? "Non renseignée") @if (Model.Invoice.IsOverdue) { <span class="status-pill status-unpaid">En retard</span> }</dd></div>
+            <div><dt>Montant</dt><dd class="amount-cell">@Model.Invoice.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.Invoice.CurrencyCode</dd></div>
+            <div><dt>Statut</dt><dd><span class="status-pill @(Model.Invoice.IsOverdue ? "status-unpaid" : Model.Invoice.Status == "Payée" ? "status-paid" : "status-unpaid")">@(Model.Invoice.IsOverdue ? "En retard" : Model.Invoice.Status)</span></dd></div>
+            <div><dt>Rapprochement 3 pièces</dt><dd><span class="status-pill @(Model.Invoice.MatchStatus == "Conforme" ? "status-paid" : Model.Invoice.MatchStatus == "Non conforme" ? "po-status-review" : "po-status-open")">@Model.Invoice.MatchStatus</span></dd></div>
+            @if (Model.Invoice.MatchStatus == "Non conforme")
+            {
+                <div><dt>Décision Admin</dt><dd>@Model.Invoice.DiscrepancyDecisionStatus</dd></div>
+            }
+            <div>
+                <dt>Bon de commande</dt>
+                <dd>
+                    @if (Model.Invoice.PurchaseOrder is null)
+                    {
+                        <span>Non associé</span>
+                    }
+                    else
+                    {
+                        <strong>@Model.Invoice.PurchaseOrder.OrderNumber</strong>
+                        <span class="text-muted"> · @Model.Invoice.PurchaseOrder.Supplier</span>
+                    }
+                </dd>
+            </div>
+            @if (Model.Invoice.PurchaseOrder is not null)
+            {
+                <div><dt>Montant autorisé</dt><dd>@Model.Invoice.PurchaseOrder.ExpectedTotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.Invoice.PurchaseOrder.CurrencyCode</dd></div>
+                <div><dt>Total facturé sur le bon</dt><dd>@Model.Invoice.PurchaseOrder.Invoices.Where(item => item.Status != "Annulée" && item.CurrencyCode == Model.Invoice.PurchaseOrder.CurrencyCode).Sum(item => item.Total).ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.Invoice.PurchaseOrder.CurrencyCode</dd></div>
+                <div><dt>État du rapprochement</dt><dd><span class="status-pill @(Model.Invoice.PurchaseOrder.Status == "Écart à vérifier" ? "po-status-review" : Model.Invoice.PurchaseOrder.Status == "Facturé" ? "po-status-billed" : "po-status-open")">@Model.Invoice.PurchaseOrder.Status</span></dd></div>
+            }
+        </dl>
+        @if (Model.Invoice.DiscrepancyApprovedAtUtc.HasValue)
+        {
+            <div class="human-check-note mt-3">
+                <strong>Écart validé par @Model.Invoice.DiscrepancyApprovedBy</strong>
+                <span>Motif : @Model.Invoice.DiscrepancyReason</span>
+                <span>Le @Model.Invoice.DiscrepancyApprovedAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")</span>
+            </div>
+        }
+        @if (Model.Invoice.DiscrepancyDecisionStatus == "Rejetée" && Model.Invoice.DiscrepancyDecisionAtUtc.HasValue)
+        {
+            <div class="po-comparison warning mt-3"><strong>Facture rejetée par @Model.Invoice.DiscrepancyDecisionBy</strong><div>@Model.Invoice.DiscrepancyDecisionReason</div><small>@Model.Invoice.DiscrepancyDecisionAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")</small></div>
+        }
+        @if (Model.MatchFindings.Count > 0)
+        {
+            <div class="po-comparison @(Model.Invoice.MatchStatus == "Non conforme" ? "warning" : "info") mt-3"><strong>Résultat du contrôle</strong><ul class="mb-0 mt-2">@foreach (var finding in Model.MatchFindings) { <li>@finding.Message</li> }</ul></div>
+        }
+    </section>
+
+    @if (Model.Invoice.Lines.Count > 0)
+    {
+        <section class="detail-panel">
+            <div class="panel-heading"><div><h2>Lignes de facture</h2><p>Articles extraits et vérifiés</p></div></div>
+            <div class="table-responsive"><table class="table app-table align-middle"><thead><tr><th>Article</th><th>Référence</th><th>Quantité</th><th>Prix unitaire</th><th>Total TTC</th></tr></thead><tbody>
+            @foreach (var line in Model.Invoice.Lines)
+            {
+                <tr><td>@line.Description</td><td>@(line.ItemReference ?? "—")</td><td>@line.Quantity.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td><td>@line.UnitPrice.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.Invoice.CurrencyCode</td><td>@line.TotalAmount.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @Model.Invoice.CurrencyCode</td></tr>
+            }
+            </tbody></table></div>
+        </section>
+    }
+
+    <section class="detail-panel document-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Document associé</h2>
+                <p>Fichier enregistré avec cette facture</p>
+            </div>
+        </div>
+        @if (string.IsNullOrWhiteSpace(Model.Invoice.StoredFileName))
+        {
+            <div class="document-empty">
+                <span aria-hidden="true">▧</span>
+                <p>Aucun fichier n’est associé à cette facture.</p>
+            </div>
+        }
+        else
+        {
+            <div class="document-file">
+                <span class="file-type-label">Document</span>
+                <div>
+                    <strong>Fichier de facture</strong>
+                    <span class="file-name">@Model.Invoice.StoredFileName</span>
+                </div>
+            </div>
+        }
+    </section>
+</div>
+
+

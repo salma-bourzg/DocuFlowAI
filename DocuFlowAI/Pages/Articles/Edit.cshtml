@@ -1,0 +1,21 @@
+@page "{id:int}"
+@model DocuFlowAI.Pages.Articles.EditModel
+@{
+    ViewData["Title"] = "Modifier un article";
+    ViewData["WorkflowStep"] = 1;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading"><div><span class="eyebrow">ÉTAPE 1 · CATALOGUE</span><h1>Modifier un article</h1><p>La référence et la désignation seront réutilisées dans les prochains bons.</p></div><a asp-page="./Index" class="btn btn-outline-secondary">Retour au catalogue</a></div>
+<div class="form-panel article-edit-panel">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <form method="post">
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3"><label asp-for="Input.Reference" class="form-label">Référence</label><input asp-for="Input.Reference" class="form-control" /><span asp-validation-for="Input.Reference" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="Input.Description" class="form-label">Désignation</label><input asp-for="Input.Description" class="form-control" /><span asp-validation-for="Input.Description" class="text-danger small"></span></div>
+        <div class="row g-3"><div class="col-md-6"><label asp-for="Input.Unit" class="form-label">Unité</label><input asp-for="Input.Unit" class="form-control" /><span asp-validation-for="Input.Unit" class="text-danger small"></span></div><div class="col-md-6"><label asp-for="Input.DefaultTaxRate" class="form-label">TVA habituelle (%)</label><input asp-for="Input.DefaultTaxRate" type="number" min="0" max="100" step="0.01" class="form-control" /><span asp-validation-for="Input.DefaultTaxRate" class="text-danger small"></span></div></div>
+        <div class="form-check mt-3"><input asp-for="Input.IsActive" class="form-check-input" /><label asp-for="Input.IsActive" class="form-check-label">Article actif dans le catalogue</label></div>
+        <div class="form-actions mt-4"><a asp-page="./Index" class="btn btn-outline-secondary">Annuler</a><button type="submit" class="btn btn-accent">Enregistrer</button></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,96 @@
+@page
+@model DocuFlowAI.Pages.PurchaseOrders.IndexModel
+
+@{
+    ViewData["Title"] = "Bons de commande";
+    ViewData["WorkflowStep"] = 2;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">ACHATS APPROUVÉS</span>
+        <h1>Bons de commande</h1>
+        <p>Suivez les montants prévus et rapprochez-les des factures reçues.</p>
+    </div>
+    <a asp-page="./Create" class="btn btn-accent"><span class="button-plus">+</span> Nouveau bon</a>
+</div>
+
+@if (TempData["PurchaseOrderMessage"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+
+<div class="table-panel">
+    <div class="table-panel-header">
+        <div>
+            <h2>Registre des commandes</h2>
+            <p>@Model.PurchaseOrders.Count bon(s) enregistré(s)</p>
+        </div>
+        <form method="get" class="d-flex gap-2 po-responsive-actions">
+            <input name="search" value="@Model.Search" class="form-control" placeholder="Numéro ou fournisseur" aria-label="Rechercher un bon" />
+            <button class="btn btn-outline-primary" type="submit">Rechercher</button>
+        </form>
+    </div>
+
+    @if (Model.PurchaseOrders.Count == 0)
+    {
+        <div class="empty-state border-0 shadow-none">
+            <span class="empty-state-icon" aria-hidden="true">BC</span>
+            <h2>Aucun bon de commande</h2>
+            <p>Enregistrez une commande approuvée avant de la rapprocher d’une facture.</p>
+            <a asp-page="./Create" class="btn btn-accent">Créer le premier bon</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Numéro</th>
+                        <th>Fournisseur</th>
+                        <th>Date</th>
+                        <th>Montant prévu</th>
+                        <th>Déjà facturé</th>
+                        <th>Reste prévu</th>
+                        <th>Réception</th>
+                        <th>État</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model.PurchaseOrders)
+                    {
+                        <tr>
+                            <td><span class="invoice-number">@order.OrderNumber</span></td>
+                            <td>@order.Supplier</td>
+                            <td>@order.OrderDate.ToString("dd/MM/yyyy")</td>
+                            <td class="amount-cell">@order.ExpectedTotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @order.CurrencyCode</td>
+                            <td>@Model.GetBilledTotal(order).ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @order.CurrencyCode</td>
+                            <td>@Model.GetRemainingTotal(order).ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) @order.CurrencyCode</td>
+                            <td>@Model.GetReceiptProgress(order)</td>
+                            <td><span class="status-pill @Model.GetStatusClass(order)">@Model.GetDisplayStatus(order)</span></td>
+                            <td class="text-end">
+                                <div class="table-actions">
+                                    @if (order.Status != "Annulé")
+                                    {
+                                        <a asp-page="/Receipts/Create" asp-route-purchaseOrderId="@order.Id" class="btn btn-sm btn-outline-primary">Réceptionner</a>
+                                        <a asp-page="./Edit" asp-route-id="@order.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                                        <form method="post" asp-page-handler="Cancel" asp-route-id="@order.Id" asp-route-search="@Model.Search" onsubmit="return confirm('Annuler ce bon ? Son historique et les documents associés seront conservés.');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Historique conservé</span>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,161 @@
+@page
+@model DocuFlowAI.Pages.PurchaseOrders.CreateModel
+
+@{
+    ViewData["Title"] = "Nouveau bon de commande";
+    ViewData["WorkflowStep"] = 2;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">ACHATS APPROUVÉS</span>
+        <h1>Créer un bon de commande</h1>
+        <p>Ajoutez les lignes du budget, depuis le catalogue ou en saisie manuelle. Enregistrez ensuite les livraisons, puis rapprochez les factures.</p>
+    </div>
+    <a asp-page="./Index" class="btn btn-outline-secondary">Retour aux bons</a>
+</div>
+
+<div class="form-panel">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <form method="post">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Input.OrderNumber" class="form-label">Numéro du bon <span class="text-danger">*</span></label>
+                <input asp-for="Input.OrderNumber" class="form-control" placeholder="Ex. BC-2026-014" />
+                <span asp-validation-for="Input.OrderNumber" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.Supplier" class="form-label">Fournisseur <span class="text-danger">*</span></label>
+                <input asp-for="Input.Supplier" class="form-control" placeholder="Nom du fournisseur" />
+                <span asp-validation-for="Input.Supplier" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.OrderDate" class="form-label">Date de la commande <span class="text-danger">*</span></label>
+                <input asp-for="Input.OrderDate" type="date" class="form-control" />
+                <span asp-validation-for="Input.OrderDate" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.ExpectedTotal" class="form-label">Montant maximum autorisé <span class="text-danger">*</span></label>
+                <div class="input-with-suffix">
+                    <input asp-for="Input.ExpectedTotal" type="number" step="0.01" min="0.01" class="form-control" placeholder="0,00" />
+                    <span id="order-currency-suffix">EUR</span>
+                </div>
+                <span asp-validation-for="Input.ExpectedTotal" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.CurrencyCode" class="form-label">Devise du bon <span class="text-danger">*</span></label>
+                <input asp-for="Input.CurrencyCode" class="form-control text-uppercase" maxlength="3" list="currency-codes" autocomplete="off" />
+                <datalist id="currency-codes">
+                    <option value="EUR"></option><option value="MAD"></option><option value="USD"></option>
+                    <option value="GBP"></option><option value="CAD"></option>
+                </datalist>
+                <small class="confidence-note">Choisissez la même devise que celle du budget approuvé.</small>
+                <span asp-validation-for="Input.CurrencyCode" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="table-panel mt-4">
+            <div class="table-panel-header">
+                <div><h2>Articles commandés</h2><p>Ces quantités et prix serviront au contrôle des réceptions et des factures.</p><a asp-page="/Articles/Index" class="text-link">Gérer le catalogue des articles →</a></div>
+                <button type="button" id="add-po-line" class="btn btn-outline-primary">Ajouter un article</button>
+            </div>
+            <div asp-validation-for="Input.Lines" class="text-danger small px-3"></div>
+            <div id="po-lines" class="po-line-cards">
+                @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                {
+                    <article class="po-line-row">
+                        <div class="po-line-card-heading"><strong>Article à commander</strong><button type="button" class="btn btn-sm btn-outline-secondary remove-po-line">Retirer cette ligne</button></div>
+                        <div class="po-line-fields">
+                            <div class="po-field-catalog"><label asp-for="Input.Lines[i].ArticleId" class="form-label">Choisir dans le catalogue <span class="text-muted">(facultatif)</span></label><select asp-for="Input.Lines[i].ArticleId" class="form-select po-catalog-article"><option value="">Saisie manuelle</option>@foreach (var article in Model.AvailableArticles) { <option value="@article.Id" data-reference="@article.Reference" data-description="@article.Description" data-tax="@article.DefaultTaxRate.ToString(System.Globalization.CultureInfo.InvariantCulture)">@article.Reference — @article.Description</option> }</select></div>
+                            <div class="po-field-reference"><label asp-for="Input.Lines[i].ItemReference" class="form-label">Référence</label><input asp-for="Input.Lines[i].ItemReference" class="form-control" maxlength="80" placeholder="Ex. PAP-A4-80" /></div>
+                            <div class="po-field-description"><label asp-for="Input.Lines[i].Description" class="form-label">Désignation <span class="text-danger">*</span></label><input asp-for="Input.Lines[i].Description" class="form-control" maxlength="250" placeholder="Ex. Papier A4 blanc 80 g/m²" required /><span asp-validation-for="Input.Lines[i].Description" class="text-danger small"></span></div>
+                            <div class="po-field-quantity"><label asp-for="Input.Lines[i].QuantityOrdered" class="form-label">Quantité à commander</label><input asp-for="Input.Lines[i].QuantityOrdered" class="form-control po-line-quantity" type="number" min="0.001" step="0.001" placeholder="Ex. 10" /><span asp-validation-for="Input.Lines[i].QuantityOrdered" class="text-danger small"></span><small class="po-field-hint">Valeur de départ : 1</small></div>
+                            <div class="po-field-price"><label asp-for="Input.Lines[i].UnitPrice" class="form-label">Prix unitaire HT</label><div class="input-with-suffix"><input asp-for="Input.Lines[i].UnitPrice" class="form-control po-line-price" type="number" min="0" step="0.01" placeholder="Ex. 10,00" /><span>@Model.Input.CurrencyCode</span></div><span asp-validation-for="Input.Lines[i].UnitPrice" class="text-danger small"></span></div>
+                            <div class="po-field-tax"><label asp-for="Input.Lines[i].TaxRate" class="form-label">TVA (%)</label><div class="input-with-suffix"><input asp-for="Input.Lines[i].TaxRate" class="form-control po-line-tax" type="number" min="0" max="100" step="0.01" placeholder="Ex. 20" /><span>%</span></div><span asp-validation-for="Input.Lines[i].TaxRate" class="text-danger small"></span></div>
+                            <div class="po-field-total"><span>Total TTC de la ligne</span><strong class="po-line-total">0,00 @Model.Input.CurrencyCode</strong></div>
+                        </div>
+                    </article>
+                }
+            </div>
+            <div class="d-flex justify-content-end gap-2 px-3 py-3 border-top"><strong>Total des lignes :</strong><strong id="po-lines-total">0,00 @Model.Input.CurrencyCode</strong></div>
+            <p class="confidence-note px-3">Le total TTC des lignes ne doit pas dépasser le montant autorisé du bon.</p>
+        </div>
+        <div class="human-check-note mt-4">
+            <strong>À quoi sert ce montant ?</strong>
+            <span>Il représente le budget approuvé. Les factures liées seront comparées à ce montant; les écarts seront soumis à vérification humaine.</span>
+        </div>
+        <div class="form-actions mt-4">
+            <a asp-page="./Index" class="btn btn-outline-secondary">Annuler</a>
+            <button type="submit" class="btn btn-accent">Enregistrer le bon</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const input = document.getElementById('Input_CurrencyCode');
+            const suffix = document.getElementById('order-currency-suffix');
+            const rows = document.getElementById('po-lines');
+            const totalDisplay = document.getElementById('po-lines-total');
+            if (!rows) return;
+            const read = (row, selector) => Number((row.querySelector(selector)?.value || '0').replace(',', '.')) || 0;
+            const recalculate = () => {
+                let total = 0;
+                const currency = input?.value.trim().toUpperCase() || '—';
+                rows.querySelectorAll('.po-line-row').forEach(row => {
+                    const rowTotal = read(row, '.po-line-quantity') * read(row, '.po-line-price') * (1 + read(row, '.po-line-tax') / 100);
+                    total += rowTotal;
+                    const cell = row.querySelector('.po-line-total');
+                    if (cell) cell.textContent = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rowTotal) + ' ' + currency;
+                });
+                if (suffix) suffix.textContent = currency;
+                if (totalDisplay) totalDisplay.textContent = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(total) + ' ' + currency;
+            };
+            const reindex = () => rows.querySelectorAll('.po-line-row').forEach((row, index) => row.querySelectorAll('[name]').forEach(field => {
+                field.name = field.name.replace(/Input\.Lines\[\d+\]/, `Input.Lines[${index}]`);
+                if (field.id) field.id = field.id.replace(/Input_Lines_\d+_/, `Input_Lines_${index}_`);
+            }));
+            document.getElementById('add-po-line')?.addEventListener('click', () => {
+                const index = rows.querySelectorAll('.po-line-row').length;
+                const template = document.getElementById('po-line-template');
+                const html = template.innerHTML.replaceAll('__index__', String(index));
+                rows.insertAdjacentHTML('beforeend', html);
+                recalculate();
+            });
+            rows.addEventListener('input', recalculate);
+            rows.addEventListener('change', event => {
+                const select = event.target.closest('.po-catalog-article');
+                if (!select) return;
+                const row = select.closest('.po-line-row');
+                const article = select.selectedOptions[0];
+                if (!article?.value) return;
+                row.querySelector('[name$=".ItemReference"]').value = article.dataset.reference || '';
+                row.querySelector('[name$=".Description"]').value = article.dataset.description || '';
+                row.querySelector('.po-line-tax').value = article.dataset.tax || '0';
+                recalculate();
+            });
+            rows.addEventListener('click', event => {
+                if (!event.target.closest('.remove-po-line')) return;
+                event.target.closest('.po-line-row').remove();
+                reindex();
+                recalculate();
+            });
+            input?.addEventListener('input', recalculate);
+            recalculate();
+        })();
+    </script>
+    <template id="po-line-template"><article class="po-line-row">
+        <div class="po-line-card-heading"><strong>Article à commander</strong><button type="button" class="btn btn-sm btn-outline-secondary remove-po-line">Retirer cette ligne</button></div>
+        <div class="po-line-fields">
+            <div class="po-field-catalog"><label class="form-label">Choisir dans le catalogue <span class="text-muted">(facultatif)</span></label><select name="Input.Lines[__index__].ArticleId" id="Input_Lines___index___ArticleId" class="form-select po-catalog-article"><option value="">Saisie manuelle</option>@foreach (var article in Model.AvailableArticles) { <option value="@article.Id" data-reference="@article.Reference" data-description="@article.Description" data-tax="@article.DefaultTaxRate.ToString(System.Globalization.CultureInfo.InvariantCulture)">@article.Reference — @article.Description</option> }</select></div>
+            <div class="po-field-reference"><label class="form-label">Référence</label><input name="Input.Lines[__index__].ItemReference" id="Input_Lines___index___ItemReference" class="form-control" maxlength="80" placeholder="Ex. PAP-A4-80" /></div>
+            <div class="po-field-description"><label class="form-label">Désignation <span class="text-danger">*</span></label><input name="Input.Lines[__index__].Description" id="Input_Lines___index___Description" class="form-control" maxlength="250" placeholder="Ex. Papier A4 blanc 80 g/m²" required /></div>
+            <div class="po-field-quantity"><label class="form-label">Quantité à commander</label><input name="Input.Lines[__index__].QuantityOrdered" id="Input_Lines___index___QuantityOrdered" class="form-control po-line-quantity" type="number" min="0.001" step="0.001" value="1" placeholder="Ex. 10" /><small class="po-field-hint">Valeur de départ : 1</small></div>
+            <div class="po-field-price"><label class="form-label">Prix unitaire HT</label><div class="input-with-suffix"><input name="Input.Lines[__index__].UnitPrice" id="Input_Lines___index___UnitPrice" class="form-control po-line-price" type="number" min="0" step="0.01" placeholder="Ex. 10,00" /><span>@Model.Input.CurrencyCode</span></div></div>
+            <div class="po-field-tax"><label class="form-label">TVA (%)</label><div class="input-with-suffix"><input name="Input.Lines[__index__].TaxRate" id="Input_Lines___index___TaxRate" class="form-control po-line-tax" type="number" min="0" max="100" step="0.01" placeholder="Ex. 20" /><span>%</span></div></div>
+            <div class="po-field-total"><span>Total TTC de la ligne</span><strong class="po-line-total">0,00 @Model.Input.CurrencyCode</strong></div>
+        </div>
+    </article></template>
+}

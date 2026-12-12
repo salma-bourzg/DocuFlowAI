@@ -1,0 +1,40 @@
+@page "{id:int}"
+@model DocuFlowAI.Pages.Receipts.EditModel
+@{
+    ViewData["Title"] = "Modifier la réception";
+    ViewData["WorkflowStep"] = 3;
+}
+
+<partial name="_WorkflowSteps" />
+<div class="page-heading"><div><span class="eyebrow">CORRECTION DE LIVRAISON</span><h1>Modifier la réception</h1><p>Les quantités corrigées seront rapprochées de nouveau avec les factures du bon.</p></div><a asp-page="./Details" asp-route-id="@Model.Receipt.Id" class="btn btn-outline-secondary">Retour au détail</a></div>
+<div class="form-panel">
+    <div asp-validation-summary="ModelOnly" class="validation-summary text-danger"></div>
+    <form method="post">
+        <input type="hidden" asp-for="Receipt.Id" />
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Input.ReceiptNumber" class="form-label">Numéro de réception *</label><input asp-for="Input.ReceiptNumber" class="form-control" /><span asp-validation-for="Input.ReceiptNumber" class="text-danger small"></span></div>
+            <div class="col-md-6"><label class="form-label">Bon de commande</label><input value="@Model.Receipt.PurchaseOrder.OrderNumber — @Model.Receipt.PurchaseOrder.Supplier" class="form-control" disabled /></div>
+            <div class="col-md-6"><label asp-for="Input.ReceivedAt" class="form-label">Date *</label><input asp-for="Input.ReceivedAt" type="date" class="form-control" /><span asp-validation-for="Input.ReceivedAt" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.DeliveryNoteNumber" class="form-label">Numéro du bon de livraison</label><input asp-for="Input.DeliveryNoteNumber" class="form-control" /></div>
+            <div class="col-12"><label asp-for="Input.Notes" class="form-label">Remarques</label><textarea asp-for="Input.Notes" class="form-control" rows="2"></textarea></div>
+        </div>
+        <div class="table-panel mt-4">
+            <div class="table-panel-header"><div><h2>Quantités corrigées</h2><p>Les valeurs « déjà reçues » excluent cette réception.</p></div></div>
+            <div asp-validation-for="Input.Lines" class="text-danger small px-3"></div>
+            <div class="table-responsive"><table class="table app-table align-middle mb-0">
+                <thead><tr><th>Article</th><th>Commandé</th><th>Déjà reçu ailleurs</th><th>Dans cette réception</th></tr></thead>
+                <tbody>@for (var i = 0; i < Model.Input.Lines.Count; i++)
+                {
+                    <tr>
+                        <td>@Model.Input.Lines[i].Description<input asp-for="Input.Lines[i].PurchaseOrderLineId" type="hidden" /><input asp-for="Input.Lines[i].Description" type="hidden" /><input asp-for="Input.Lines[i].QuantityOrdered" type="hidden" /><input asp-for="Input.Lines[i].AlreadyReceived" type="hidden" /></td>
+                        <td>@Model.Input.Lines[i].QuantityOrdered.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td>
+                        <td>@Model.Input.Lines[i].AlreadyReceived.ToString("N3", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</td>
+                        <td><input asp-for="Input.Lines[i].QuantityReceived" class="form-control" type="number" min="0" max="@(Math.Max(0m, Model.Input.Lines[i].QuantityOrdered - Model.Input.Lines[i].AlreadyReceived))" step="0.001" /><span asp-validation-for="Input.Lines[i].QuantityReceived" class="text-danger small"></span></td>
+                    </tr>
+                }</tbody>
+            </table></div>
+        </div>
+        <div class="form-actions mt-4"><a asp-page="./Details" asp-route-id="@Model.Receipt.Id" class="btn btn-outline-secondary">Annuler</a><button type="submit" class="btn btn-accent">Enregistrer les modifications</button></div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

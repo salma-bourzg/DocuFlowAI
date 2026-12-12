@@ -1,0 +1,1 @@
+// La page Index1 reutilise IndexModel défini dans Index.cshtml.cs afin d’éviter une classe dupliquée.

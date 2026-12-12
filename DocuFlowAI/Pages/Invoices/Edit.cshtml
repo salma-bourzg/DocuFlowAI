@@ -1,0 +1,225 @@
+@page "{id:int}"
+@model DocuFlowAI.Pages.Invoices.EditModel
+
+@{
+    ViewData["Title"] = "Modifier la facture";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">MISE À JOUR</span>
+        <h1>Modifier la facture</h1>
+        <p>Modifiez les informations puis enregistrez les changements.</p>
+    </div>
+    <a asp-page="./Details" asp-route-id="@Model.Invoice.Id" class="btn btn-outline-secondary">Annuler</a>
+</div>
+
+<div class="form-panel">
+    <form method="post">
+        <input type="hidden" asp-for="Invoice.Id" />
+        <div asp-validation-summary="All" class="validation-summary text-danger"></div>
+
+        <div class="invoice-form-grid">
+            <div class="mb-3">
+                <label asp-for="Invoice.Number" class="form-label">Numéro</label>
+                <input asp-for="Invoice.Number" class="form-control" />
+                <span asp-validation-for="Invoice.Number" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Invoice.Supplier" class="form-label">Fournisseur</label>
+                <input asp-for="Invoice.Supplier" class="form-control" />
+                <span asp-validation-for="Invoice.Supplier" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Invoice.Date" class="form-label">Date</label>
+                <input asp-for="Invoice.Date" type="date" class="form-control" />
+                <span asp-validation-for="Invoice.Date" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Invoice.DueDate" class="form-label">Date d’échéance</label>
+                <input asp-for="Invoice.DueDate" type="date" class="form-control" />
+                <span asp-validation-for="Invoice.DueDate" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Invoice.Total" class="form-label">Montant</label>
+                <div class="input-with-suffix">
+                    <input asp-for="Invoice.Total" type="number" step="0.01" class="form-control" />
+                    <span id="invoice-currency-suffix">@Model.Invoice.CurrencyCode</span>
+                </div>
+                <span asp-validation-for="Invoice.Total" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Invoice.CurrencyCode" class="form-label">Devise</label>
+                <input asp-for="Invoice.CurrencyCode" class="form-control text-uppercase" maxlength="3" list="currency-codes" />
+                <small class="confidence-note">Ex. EUR, MAD ou USD. Le code doit correspondre à la devise imprimée sur la facture.</small>
+                <datalist id="currency-codes">
+                    <option value="EUR"></option><option value="MAD"></option><option value="USD"></option>
+                    <option value="GBP"></option><option value="CAD"></option>
+                </datalist>
+                <span asp-validation-for="Invoice.CurrencyCode" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Invoice.PurchaseOrderId" class="form-label">Bon de commande associé</label>
+                <select asp-for="Invoice.PurchaseOrderId" class="form-select" id="Invoice_PurchaseOrderId">
+                    <option value="">Aucun bon associé</option>
+                    @foreach (var order in Model.AvailablePurchaseOrders)
+                    {
+                        <option value="@order.Id">@order.OrderNumber — @order.Supplier</option>
+                    }
+                </select>
+                <span asp-validation-for="Invoice.PurchaseOrderId" class="text-danger small"></span>
+                <small class="confidence-note">Le bon est proposé automatiquement quand le numéro, le fournisseur et les articles permettent une correspondance unique.</small>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Invoice.Status" class="form-label">Statut</label>
+                <select asp-for="Invoice.Status" class="form-select">
+                    <option value="À payer">À payer</option>
+                    <option value="Payée">Payée</option>
+                </select>
+            </div>
+        </div>
+
+        <section class="detail-panel mt-3">
+            <div class="panel-heading">
+                <div>
+                    <h2>Lignes de facture</h2>
+                    <p>Corrigez les articles détectés par l’OCR et leur association avec le bon.</p>
+                </div>
+                <button type="button" id="add-invoice-line" class="btn btn-outline-primary">Ajouter une ligne</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table app-table align-middle" id="invoice-lines">
+                    <thead><tr><th>Article du bon</th><th>Référence</th><th>Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>TVA %</th><th></th></tr></thead>
+                    <tbody>
+                        @for (var index = 0; index < Model.InvoiceLines.Count; index++)
+                        {
+                            <tr>
+                                <td>
+                                    <select asp-for="InvoiceLines[index].PurchaseOrderLineId" class="form-select invoice-po-line">
+                                        <option value="">Association automatique</option>
+                                        @foreach (var order in Model.AvailablePurchaseOrders)
+                                        {
+                                            @foreach (var orderLine in order.Lines)
+                                            {
+                                                <option value="@orderLine.Id" data-order-id="@order.Id" data-reference="@orderLine.ItemReference" data-description="@orderLine.Description">@order.OrderNumber — @orderLine.Description</option>
+                                            }
+                                        }
+                                    </select>
+                                </td>
+                                <td><input asp-for="InvoiceLines[index].ItemReference" class="form-control" maxlength="80" /></td>
+                                <td><input asp-for="InvoiceLines[index].Description" class="form-control" maxlength="250" /></td>
+                                <td><input asp-for="InvoiceLines[index].Quantity" type="number" min="0.001" step="0.001" class="form-control" /></td>
+                                <td><input asp-for="InvoiceLines[index].UnitPrice" type="number" min="0" step="0.01" class="form-control" /></td>
+                                <td><input asp-for="InvoiceLines[index].TaxRate" type="number" min="0" max="100" step="0.001" class="form-control" /></td>
+                                <td><button type="button" class="btn btn-sm btn-outline-danger remove-invoice-line" aria-label="Supprimer cette ligne">×</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <a asp-page="./Details" asp-route-id="@Model.Invoice.Id" class="btn btn-outline-secondary">Annuler</a>
+            <button type="submit" class="btn btn-accent">Enregistrer les modifications</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <template id="invoice-line-template">
+        <tr>
+            <td>
+                <select name="InvoiceLines[__index__].PurchaseOrderLineId" class="form-select">
+                    <option value="">Association automatique</option>
+                @foreach (var order in Model.AvailablePurchaseOrders)
+                    {
+                    @foreach (var orderLine in order.Lines)
+                    {
+                        <option value="@orderLine.Id" data-order-id="@order.Id" data-reference="@orderLine.ItemReference" data-description="@orderLine.Description">@order.OrderNumber — @orderLine.Description</option>
+                    }
+                    }
+                </select>
+            </td>
+            <td><input name="InvoiceLines[__index__].ItemReference" class="form-control" maxlength="80" /></td>
+            <td><input name="InvoiceLines[__index__].Description" class="form-control" maxlength="250" /></td>
+            <td><input name="InvoiceLines[__index__].Quantity" type="number" min="0.001" step="0.001" class="form-control" /></td>
+            <td><input name="InvoiceLines[__index__].UnitPrice" type="number" min="0" step="0.01" class="form-control" /></td>
+            <td><input name="InvoiceLines[__index__].TaxRate" type="number" min="0" max="100" step="0.001" class="form-control" /></td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger remove-invoice-line" aria-label="Supprimer cette ligne">×</button></td>
+        </tr>
+    </template>
+    <script>
+        (() => {
+            const input = document.getElementById('Invoice_CurrencyCode');
+            const suffix = document.getElementById('invoice-currency-suffix');
+            if (input && suffix) {
+                const update = () => suffix.textContent = input.value.trim().toUpperCase() || '—';
+                input.addEventListener('input', update);
+                update();
+            }
+
+            const tbody = document.querySelector('#invoice-lines tbody');
+            const template = document.getElementById('invoice-line-template');
+            const addButton = document.getElementById('add-invoice-line');
+            if (!tbody || !template || !addButton) return;
+            const orderSelect = document.getElementById('Invoice_PurchaseOrderId');
+
+            const normalize = value => (value || '').toLocaleUpperCase().replace(/[^\p{L}\p{N}]/gu, '');
+            const refreshOrderLines = () => {
+                const orderId = orderSelect?.value || '';
+                tbody.querySelectorAll('.invoice-po-line').forEach(select => {
+                    const reference = normalize(select.closest('tr')?.querySelector('input[name$=".ItemReference"]')?.value);
+                    const description = normalize(select.closest('tr')?.querySelector('input[name$=".Description"]')?.value);
+                    select.querySelectorAll('option[data-order-id]').forEach(option => {
+                        option.hidden = Boolean(orderId) && option.dataset.orderId !== orderId;
+                    });
+                    const selected = select.selectedOptions[0];
+                    if (selected?.dataset.orderId && orderId && selected.dataset.orderId !== orderId) select.value = '';
+                    if (!select.value && orderId) {
+                        const matches = Array.from(select.options).filter(option => {
+                            if (option.dataset.orderId !== orderId) return false;
+                            const optionReference = normalize(option.dataset.reference);
+                            const optionDescription = normalize(option.dataset.description);
+                            return (reference.length >= 4 && reference === optionReference) ||
+                                (description.length >= 6 && (description === optionDescription ||
+                                    optionDescription.startsWith(description) || description.startsWith(optionDescription)));
+                        });
+                        if (matches.length === 1) select.value = matches[0].value;
+                    }
+                });
+            };
+            orderSelect?.addEventListener('change', refreshOrderLines);
+
+            const reindex = () => {
+                Array.from(tbody.rows).forEach((row, index) => {
+                    row.querySelectorAll('[name]').forEach(field => {
+                        field.name = field.name.replace(/InvoiceLines\[\d+\]/, 'InvoiceLines[' + index + ']');
+                    });
+                    row.querySelectorAll('[id]').forEach(field => field.removeAttribute('id'));
+                });
+            };
+
+            addButton.addEventListener('click', () => {
+                const html = template.innerHTML.replaceAll('__index__', String(tbody.rows.length));
+                tbody.insertAdjacentHTML('beforeend', html);
+                refreshOrderLines();
+            });
+            tbody.addEventListener('click', event => {
+                const button = event.target.closest('.remove-invoice-line');
+                if (!button) return;
+                button.closest('tr').remove();
+                reindex();
+            });
+            refreshOrderLines();
+        })();
+    </script>
+}

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - DocuFlow AI</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/DocuFlowAI.styles.css" asp-append-version="true" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+</head>
+<body class="@(ViewData["PrintReport"] is true ? "print-report-page" : "")">
+    @{
+        var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+        var dashboardActive = currentPage.Equals("/Index", StringComparison.OrdinalIgnoreCase);
+        var invoicesActive = currentPage.StartsWith("/Invoices", StringComparison.OrdinalIgnoreCase);
+        var addInvoiceActive = currentPage.Equals("/Invoices/Create", StringComparison.OrdinalIgnoreCase);
+        var purchaseOrdersActive = currentPage.StartsWith("/PurchaseOrders", StringComparison.OrdinalIgnoreCase);
+        var receiptsActive = currentPage.StartsWith("/Receipts", StringComparison.OrdinalIgnoreCase);
+    }
+
+    <div class="app-shell">
+        <aside class="app-sidebar" aria-label="Navigation principale">
+            <a class="app-brand" asp-page="/Index">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M9 13l2 2 4-4"/></svg>
+                </span>
+                <span class="brand-text">DocuFlow <strong>AI</strong></span>
+            </a>
+
+            <div class="sidebar-section-label">PARCOURS DES ACHATS</div>
+            <nav class="sidebar-nav">
+                <a class="sidebar-link @(dashboardActive ? "active" : "")" asp-page="/Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+                    <span>Tableau de bord</span>
+                </a>
+                <a class="sidebar-link @(currentPage.StartsWith("/Articles", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Articles/Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                    <span>1. Articles</span>
+                </a>
+                <a class="sidebar-link @(purchaseOrdersActive ? "active" : "")" asp-page="/PurchaseOrders/Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6a1 1 0 0 1 1 1v2H8V4a1 1 0 0 1 1-1z"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M8 12h8M8 16h5"/></svg>
+                    <span>2. Bons de commande</span>
+                </a>
+                <a class="sidebar-link @(receiptsActive ? "active" : "")" asp-page="/Receipts/Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+                    <span>3. Réceptions</span>
+                </a>
+                <div class="sidebar-section-label mt-4">TRAITEMENT DES FACTURES</div>
+                <a class="sidebar-link @(invoicesActive && !addInvoiceActive ? "active" : "")" asp-page="/Invoices/Index">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg>
+                    <span>4. Factures</span>
+                </a>
+                <a class="sidebar-link @(addInvoiceActive ? "active" : "")" asp-page="/Invoices/Create">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                    <span>Ajouter une facture</span>
+                </a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="sidebar-section-label mt-4">ADMINISTRATION</div>
+                    <a class="sidebar-link @(currentPage.Equals("/Admin/Exceptions", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Exceptions">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+                        <span>Écarts à valider</span>
+                    </a>
+                    <a class="sidebar-link @(currentPage.Equals("/Admin/Users", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Users">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.1a4 4 0 0 1 0 7.8M22 21a7 7 0 0 0-4-6.3"/></svg>
+                        <span>Utilisateurs</span>
+                    </a>
+                    <a class="sidebar-link @(currentPage.Equals("/Admin/Audit", StringComparison.OrdinalIgnoreCase) ? "active" : "")" asp-page="/Admin/Audit">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+                        <span>Journal d’audit</span>
+                    </a>
+                }
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-user-avatar" aria-hidden="true">DF</div>
+                <div class="sidebar-user-copy">
+                    <strong>DocuFlow AI</strong>
+                    <span>Gestion des factures</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="app-main">
+            <header class="app-topbar">
+                <div class="topbar-context">
+                    <span class="topbar-dot" aria-hidden="true"></span>
+                    <span class="topbar-crumb">Gestion documentaire</span>
+                    <span class="topbar-sep" aria-hidden="true">/</span>
+                    <span class="topbar-title">@ViewData["Title"]</span>
+                </div>
+                <div class="topbar-profile">
+                    <partial name="_LoginPartial" />
+                </div>
+            </header>
+
+            <main role="main" class="app-content">
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <span>&copy; 2026 DocuFlow AI</span>
+                <a asp-page="/Privacy">Confidentialité</a>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+
